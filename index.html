@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatalogDB — Local PDF/Archive to SQLite & JSON Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #182340;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --ok: #22c55e;
+      --border: rgba(148, 163, 184, 0.2);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%), var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 16, 32, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.2px; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 9px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      color: #061021; font-weight: 900;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.pro { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: rgba(34, 197, 94, 0.1); }
+
+    /* Buttons */
+    button {
+      cursor: pointer; border: 0; border-radius: 11px;
+      padding: 11px 16px; font-weight: 600; font-size: 14px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #061326; }
+    .btn-gold { background: var(--accent-2); color: #1a1203; }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+
+    /* Hero */
+    .hero { padding: 68px 0 44px; display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 28px; align-items: center; }
+    .pill {
+      display: inline-flex; gap: 8px; align-items: center;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px;
+      background: rgba(56, 189, 248, 0.12); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 1.05rem; max-width: 58ch; margin: 0 0 24px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 22px; color: var(--muted); font-size: 13px; }
+
+    /* Preview Card */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .preview-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148, 163, 184, 0.35); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .tag-ok { color: #86efac; background: rgba(34, 197, 94, 0.14); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+    .tag-warn { color: #fde68a; background: rgba(245, 158, 11, 0.16); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+
+    /* Sections */
+    section { padding: 36px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+    /* Pricing */
+    .pricing-box {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px; margin-top: 16px;
+    }
+    .price { font-size: 2.3rem; font-weight: 800; margin: 10px 0; }
+    .price span { font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+    ul.list { list-style: none; padding: 0; margin: 14px 0 20px; display: grid; gap: 8px; color: var(--muted); font-size: 0.93rem; }
+
+    /* Modal */
+    dialog {
+      width: min(540px, calc(100% - 24px));
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); color: var(--text); padding: 22px;
+    }
+    dialog::backdrop { background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tab { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .tab.active { background: rgba(56, 189, 248, 0.16); color: var(--text); border-color: var(--accent); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+    input, select {
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+    }
+    .pay-box {
+      background: var(--bg); border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 13px;
+    }
+    .timer { color: #fde68a; font-weight: 700; }
+    .msg { font-size: 13px; margin-top: 10px; color: #bae6fd; min-height: 18px; }
+
+    footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="logo">DB</span>
+        <span>CatalogDB</span>
+      </a>
+      <div class="nav-actions">
+        <span id="planBadge" class="badge">Trial: 15 pages / 25 rows</span>
+        <button class="btn-ghost" id="openLicenseBtn" type="button">Activate Key</button>
+        <button class="btn-gold" id="openBuyBtn" type="button">Buy Lifetime — $39</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="pill">Local-First • Zero Server Upload • One-Time License</span>
+        <h1>Turn legacy catalogs & PDFs into clean SQLite & JSON.</h1>
+        <p class="lead">
+          Map fields once on a sample page, audit low-confidence rows with source coordinates,
+          and export a single <code>.sqlite</code> file—100% inside your browser.
+        </p>
+        <div class="hero-cta">
+          <button class="btn-primary" id="heroBuyBtn" type="button">Pay with Binance Pay ($39)</button>
+          <a class="btn-ghost" href="#pricing" style="padding:11px 16px;border-radius:11px;">Compare Trial vs Lifetime</a>
+        </div>
+        <div class="trust-row">
+          <span>✓ No recurring subscription</span>
+          <span>✓ Instant license delivery</span>
+          <span>✓ Source + warning tables included</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-top">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <span style="font-size:12px;color:var(--muted);">catalog_export.sqlite</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Page</th>
+              <th>Confidence</th>
+              <th>Audit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CAT-1042</td>
+              <td>p. 12</td>
+              <td>0.98</td>
+              <td><span class="tag-ok">Clean</span></td>
+            </tr>
+            <tr>
+              <td>CAT-1089</td>
+              <td>p. 47</td>
+              <td>0.74</td>
+              <td><span class="tag-warn">OCR Review</span></td>
+            </tr>
+            <tr>
+              <td>CAT-1103</td>
+              <td>p. 88</td>
+              <td>0.95</td>
+              <td><span class="tag-ok">Clean</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <h3>Zero Server Upload</h3>
+        <p>Confidential price lists, archives, and scans stay in memory and IndexedDB. Built for privacy-first teams.</p>
+      </div>
+      <div class="card">
+        <h3>Audit-Ready SQLite</h3>
+        <p>Exports normalized <code>records</code>, <code>record_fields</code>, and <code>warnings</code> linked to page numbers.</p>
+      </div>
+      <div class="card">
+        <h3>Crypto-Native Checkout</h3>
+        <p>Pay once in USDT via Binance Pay (zero network fee) or BEP20/TRC20 with instant key activation.</p>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="pricing-box">
+        <div class="card">
+          <h3>Trial (Browser)</h3>
+          <div class="price">$0 <span>/ test</span></div>
+          <ul class="list">
+            <li>• Up to 15 pages per session</li>
+            <li>• Export up to 25 rows (trial flag)</li>
+            <li>• 1 saved extraction schema</li>
+          </ul>
+          <button class="btn-ghost" type="button" onclick="document.getElementById('openLicenseBtn').click()">
+            Already bought? Activate
+          </button>
+        </div>
+
+        <div class="card" style="border-color: rgba(56, 189, 248, 0.55);">
+          <h3>Lifetime License</h3>
+          <div class="price">$39 <span>/ one-time USDT</span></div>
+          <ul class="list">
+            <li>• Unlimited pages & SQLite/JSON exports</li>
+            <li>• Unlimited schemas + JSON import/export</li>
+            <li>• Up to 3 devices with offline grace</li>
+          </ul>
+          <button class="btn-gold" type="button" onclick="document.getElementById('openBuyBtn').click()">
+            Checkout with Binance
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>CatalogDB — Digital software license. No financial or investment advice.</span>
+      <span>Support: support@example.com</span>
+    </div>
+  </footer>
+
+  <!-- Checkout Modal -->
+  <dialog id="checkoutModal">
+    <div class="modal-head">
+      <strong>Checkout — Lifetime License ($39 USDT)</strong>
+      <button class="btn-ghost" id="closeCheckoutBtn" type="button">✕</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabBinancePay" type="button">Binance Pay (0 Fee)</button>
+      <button class="tab" id="tabManualUsdt" type="button">USDT Transfer + TxID</button>
+    </div>
+
+    <div class="field">
+      <label for="buyerEmail">Delivery Email (for license backup)</label>
+      <input id="buyerEmail" type="email" placeholder="you@company.com" required />
+    </div>
+
+    <div id="panelBinancePay" class="pay-box">
+      <div>Order expires in: <span class="timer" id="countdown">14:59</span></div>
+      <p style="margin:8px 0 10px;color:var(--muted);">
+        Click below to create a Binance Pay order (<code>/api/checkout</code>) or scan your merchant QR.
+      </p>
+      <button class="btn-gold" id="createOrderBtn" type="button" style="width:100%;">
+        Generate Binance Pay Order
+      </button>
+    </div>
+
+    <div id="panelManualUsdt" class="pay-box" style="display:none;">
+      <div class="field" style="margin-bottom:8px;">
+        <label for="networkSelect">Network</label>
+        <select id="networkSelect">
+          <option value="BEP20">BNB Smart Chain (BEP20) — Low fee</option>
+          <option value="TRC20">TRON (TRC20)</option>
+        </select>
+      </div>
+      <div>Send exact <strong>39.00 USDT</strong> to: <code>0xYOUR_WALLET_OR_PAY_ID</code></div>
+      <div class="field" style="margin:10px 0 0;">
+        <label for="txIdInput">Transaction Hash / Binance Order ID</label>
+        <input id="txIdInput" type="text" placeholder="e.g. 0x9a4f... or Order ID" />
+      </div>
+      <button class="btn-primary" id="submitTxBtn" type="button" style="width:100%;margin-top:8px;">
+        Submit for Verification
+      </button>
+    </div>
+
+    <div class="msg" id="checkoutMsg"></div>
+  </dialog>
+
+  <!-- License Activation Modal -->
+  <dialog id="licenseModal">
+    <div class="modal-head">
+      <strong>Activate Lifetime License</strong>
+      <button class="btn-ghost" id="closeLicenseBtn" type="button">✕</button>
+    </div>
+    <div class="field">
+      <label for="licenseInput">License Key</label>
+      <input id="licenseInput" type="text" placeholder="CATDB-XXXX-XXXX-XXXX" />
+    </div>
+    <button class="btn-primary" id="saveLicenseBtn" type="button" style="width:100%;">Activate Locally</button>
+    <div class="msg" id="licenseMsg"></div>
+  </dialog>
+
+  <script>
+    const checkoutModal = document.getElementById("checkoutModal");
+    const licenseModal = document.getElementById("licenseModal");
+    const planBadge = document.getElementById("planBadge");
+
+    function syncPlanBadge() {
+      const saved = localStorage.getItem("catalog_to_db_license_v1");
+      if (saved) {
+        planBadge.textContent = "Lifetime Active";
+        planBadge.className = "badge pro";
+      }
+    }
+    syncPlanBadge();
+
+    document.getElementById("openBuyBtn").onclick = () => checkoutModal.showModal();
+    document.getElementById("heroBuyBtn").onclick = () => checkoutModal.showModal();
+    document.getElementById("closeCheckoutBtn").onclick = () => checkoutModal.close();
+
+    document.getElementById("openLicenseBtn").onclick = () => licenseModal.showModal();
+    document.getElementById("closeLicenseBtn").onclick = () => licenseModal.close();
+
+    const tabPay = document.getElementById("tabBinancePay");
+    const tabTx = document.getElementById("tabManualUsdt");
+    const panelPay = document.getElementById("panelBinancePay");
+    const panelTx = document.getElementById("panelManualUsdt");
+
+    tabPay.onclick = () => {
+      tabPay.classList.add("active"); tabTx.classList.remove("active");
+      panelPay.style.display = "block"; panelTx.style.display = "none";
+    };
+    tabTx.onclick = () => {
+      tabTx.classList.add("active"); tabPay.classList.remove("active");
+      panelTx.style.display = "block"; panelPay.style.display = "none";
+    };
+
+    // مؤقت فاتورة تجريبي
+    let secondsLeft = 15 * 60;
+    const countdownEl = document.getElementById("countdown");
+    setInterval(() => {
+      secondsLeft = secondsLeft > 0 ? secondsLeft - 1 : 15 * 60;
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      countdownEl.textContent = `${m}:${s}`;
+    }, 1000);
+
+    const checkoutMsg = document.getElementById("checkoutMsg");
+    document.getElementById("createOrderBtn").onclick = async () => {
+      const email = document.getElementById("buyerEmail").value.trim();
+      if (!email) return (checkoutMsg.textContent = "Please enter your delivery email first.");
+      checkoutMsg.textContent = "Requesting Binance Pay checkout URL...";
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ buyerEmail: email, productId: "catalogdb-lifetime", amountUsd: "39.00" }),
+        });
+        if (!res.ok) throw new Error("Backend not connected yet.");
+        const data = await res.json();
+        if (data.checkout?.checkoutUrl) {
+          window.location.href = data.checkout.checkoutUrl;
+        } else {
+          checkoutMsg.textContent = `Order created: ${data.merchantTradeNo}`;
+        }
+      } catch (e) {
+        checkoutMsg.textContent = `UI ready (${e.message}) — connect POST /api/checkout from your Node server.`;
+      }
+    };
+
+    document.getElementById("submitTxBtn").onclick = () => {
+      const tx = document.getElementById("txIdInput").value.trim();
+      checkoutMsg.textContent = tx
+        ? `Recorded ${tx}. Verification will unlock your CATDB key.`
+        : "Please paste a Transaction Hash or Order ID.";
+    };
+
+    const licenseMsg = document.getElementById("licenseMsg");
+    document.getElementById("saveLicenseBtn").onclick = () => {
+      const key = document.getElementById("licenseInput").value.trim();
+      if (!/^CATDB(-[A-Z0-9]{4}){3}$/i.test(key)) {
+        licenseMsg.textContent = "Format should be CATDB-XXXX-XXXX-XXXX.";
+        return;
+      }
+      localStorage.setItem("catalog_to_db_license_v1", JSON.stringify({ key, activatedAt: new Date().toISOString() }));
+      syncPlanBadge();
+      licenseMsg.textContent = "License saved locally.";
+    };
+  </script>
+</body>
+</html>
