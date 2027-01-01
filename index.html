@@ -109,6 +109,8 @@
     .workspace-controls input { flex: 1 1 260px; min-width: 0; }
     .workspace-status { min-height: 22px; color: var(--muted); font-size: 13px; margin: 8px 0 14px !important; }
     .workspace-status.error { color: #fecaca; }
+    .card .workspace-upgrade { margin: 8px 0 14px !important; color: var(--muted); font-size: 12px; }
+    .card .workspace-upgrade a { color: #bae6fd; text-decoration: underline; text-underline-offset: 2px; }
     .workspace-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; color: var(--muted); font-size: 13px; }
     .table-scroll { overflow-x: auto; }
     .table-scroll table { min-width: 620px; }
@@ -255,7 +257,7 @@
 
     <section aria-labelledby="workspaceTitle">
       <div class="card workspace">
-        <h2 id="workspaceTitle" style="margin:0 0 8px;font-size:1.35rem;">Try CatalogDB Locally</h2>
+        <h2 id="workspaceTitle" style="margin:0 0 8px;font-size:1.35rem;">Try CatalogDB Locally (Zero Uploads)</h2>
         <p class="workspace-intro">Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.</p>
         <div class="workspace-controls">
           <label class="field" for="catalogFile" style="flex:1 1 260px;margin:0;">
@@ -265,6 +267,7 @@
           <button class="btn-ghost" id="loadSampleBtn" type="button">Load Sample Catalog</button>
         </div>
         <p id="workspaceStatus" class="workspace-status" role="status" aria-live="polite">Load the 30-row sample catalog or choose a local file to get started.</p>
+        <p id="workspaceUpgradeNotice" class="workspace-upgrade">Trial includes up to 25 rows. <a href="#pricing">Buy Lifetime — $39</a> to unlock all rows and exports.</p>
         <div class="workspace-meta">
           <span id="rowCount">No catalog loaded</span>
           <span id="rowLimit">Trial preview: up to 25 rows</span>
@@ -272,10 +275,10 @@
         <div class="table-scroll">
           <table aria-label="Extracted catalog rows">
             <thead>
-              <tr><th>SKU</th><th>Product Name</th><th>Price</th><th>Page</th><th>Confidence</th></tr>
+              <tr><th>SKU</th><th>Product Name</th><th>Category</th><th>Price</th><th>Page</th><th>Confidence</th></tr>
             </thead>
             <tbody id="catalogRows">
-              <tr><td colspan="5" style="color:var(--muted);text-align:center;">Your extracted rows will appear here.</td></tr>
+              <tr><td colspan="6" style="color:var(--muted);text-align:center;">Your extracted rows will appear here.</td></tr>
             </tbody>
           </table>
         </div>
@@ -329,7 +332,7 @@
           <button class="btn-gold" type="button" onclick="document.getElementById('openBuyBtn').click()">
             Buy Lifetime — $39
           </button>
-          <small class="checkout-note">Pay 39 USDT via Binance Pay (0 fee) → Send Order ID to @CatalogDB_Support → Instant key delivery.</small>
+          <small class="checkout-note">Pay 39 USDT via Binance Pay (0 fee) → Send Order ID to @CatalogDB_Support → Receive your CATDB key.</small>
         </div>
       </div>
     </section>
@@ -442,38 +445,38 @@
     syncPlanBadge();
 
     const sampleCatalog = [
-      ["ACM-1001", "Acrylic Desk Organizer", 18.95],
-      ["ACM-1002", "Aluminum Laptop Stand", 42.50],
-      ["ACM-1003", "Bamboo Cable Tray", 24.00],
-      ["ACM-1004", "Brass Task Lamp", 89.99],
-      ["ACM-1005", "Canvas Storage Bin", 16.75],
-      ["ACM-1006", "Ceramic Pen Cup", 12.00],
-      ["ACM-1007", "Compact Monitor Riser", 36.40],
-      ["ACM-1008", "Cork Desk Mat", 29.95],
-      ["ACM-1009", "Cotton Notebook Set", 14.50],
-      ["ACM-1010", "Ergonomic Footrest", 54.00],
-      ["ACM-1011", "Felt Drawer Organizer", 21.25],
-      ["ACM-1012", "Glass Water Bottle", 19.80],
-      ["ACM-1013", "Hardcover Project Journal", 11.99],
-      ["ACM-1014", "LED Monitor Light Bar", 63.00],
-      ["ACM-1015", "Maple Keyboard Wrist Rest", 27.50],
-      ["ACM-1016", "Mesh Document Holder", 17.25],
-      ["ACM-1017", "Minimalist Wall Clock", 48.00],
-      ["ACM-1018", "Oak Headphone Stand", 32.95],
-      ["ACM-1019", "Recycled Paper Notebook", 8.50],
-      ["ACM-1020", "Slim USB-C Hub", 39.99],
-      ["ACM-1021", "Stainless Steel Ruler", 9.75],
-      ["ACM-1022", "Travel Cable Pouch", 22.00],
-      ["ACM-1023", "Walnut Business Card Case", 34.50],
-      ["ACM-1024", "Weighted Desk Pen", 15.95],
-      ["ACM-1025", "Wireless Charging Pad", 31.20],
-      ["ACM-1026", "Adjustable Book Stand", 26.00],
-      ["ACM-1027", "Desk Plant Pot Set", 20.00],
-      ["ACM-1028", "Foldable Tablet Holder", 23.50],
-      ["ACM-1029", "Leatherette Mouse Pad", 13.25],
-      ["ACM-1030", "Portable Document Scanner", 129.00]
-    ].map(([sku, name, price], index) => ({
-      sku, name, price, page: Math.floor(index / 5) + 1,
+      ["ACM-1001", "Acrylic Desk Organizer", "Desk Accessories", 18.95],
+      ["ACM-1002", "Aluminum Laptop Stand", "Stands & Mounts", 42.50],
+      ["ACM-1003", "Bamboo Cable Tray", "Cable Management", 24.00],
+      ["ACM-1004", "Brass Task Lamp", "Lighting", 89.99],
+      ["ACM-1005", "Canvas Storage Bin", "Storage", 16.75],
+      ["ACM-1006", "Ceramic Pen Cup", "Desk Accessories", 12.00],
+      ["ACM-1007", "Compact Monitor Riser", "Stands & Mounts", 36.40],
+      ["ACM-1008", "Cork Desk Mat", "Desk Accessories", 29.95],
+      ["ACM-1009", "Cotton Notebook Set", "Paper Goods", 14.50],
+      ["ACM-1010", "Ergonomic Footrest", "Ergonomics", 54.00],
+      ["ACM-1011", "Felt Drawer Organizer", "Storage", 21.25],
+      ["ACM-1012", "Glass Water Bottle", "Drinkware", 19.80],
+      ["ACM-1013", "Hardcover Project Journal", "Paper Goods", 11.99],
+      ["ACM-1014", "LED Monitor Light Bar", "Lighting", 63.00],
+      ["ACM-1015", "Maple Keyboard Wrist Rest", "Ergonomics", 27.50],
+      ["ACM-1016", "Mesh Document Holder", "Office Tools", 17.25],
+      ["ACM-1017", "Minimalist Wall Clock", "Decor", 48.00],
+      ["ACM-1018", "Oak Headphone Stand", "Stands & Mounts", 32.95],
+      ["ACM-1019", "Recycled Paper Notebook", "Paper Goods", 8.50],
+      ["ACM-1020", "Slim USB-C Hub", "Electronics", 39.99],
+      ["ACM-1021", "Stainless Steel Ruler", "Office Tools", 9.75],
+      ["ACM-1022", "Travel Cable Pouch", "Cable Management", 22.00],
+      ["ACM-1023", "Walnut Business Card Case", "Office Tools", 34.50],
+      ["ACM-1024", "Weighted Desk Pen", "Writing", 15.95],
+      ["ACM-1025", "Wireless Charging Pad", "Electronics", 31.20],
+      ["ACM-1026", "Adjustable Book Stand", "Stands & Mounts", 26.00],
+      ["ACM-1027", "Desk Plant Pot Set", "Decor", 20.00],
+      ["ACM-1028", "Foldable Tablet Holder", "Stands & Mounts", 23.50],
+      ["ACM-1029", "Leatherette Mouse Pad", "Desk Accessories", 13.25],
+      ["ACM-1030", "Portable Document Scanner", "Electronics", 129.00]
+    ].map(([sku, name, category, price], index) => ({
+      sku, name, category, price, page: Math.floor(index / 5) + 1,
       confidence: Number((0.96 - (index % 5) * 0.035).toFixed(2))
     }));
 
@@ -488,7 +491,7 @@
       if (!extractedRows.length) {
         const empty = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = 5;
+        cell.colSpan = 6;
         cell.textContent = "Your extracted rows will appear here.";
         cell.style.cssText = "color:var(--muted);text-align:center;";
         empty.append(cell);
@@ -496,7 +499,7 @@
       } else {
         for (const row of visibleRows) {
           const tr = document.createElement("tr");
-          for (const value of [row.sku, row.name, formatPrice(row.price), row.page, Number(row.confidence).toFixed(2)]) {
+          for (const value of [row.sku, row.name, row.category || "Uncategorized", formatPrice(row.price), row.page, Number(row.confidence).toFixed(2)]) {
             const td = document.createElement("td");
             td.textContent = String(value);
             tr.append(td);
@@ -504,8 +507,9 @@
           catalogRows.append(tr);
         }
       }
+      const pageCount = new Set(extractedRows.map(row => String(row.page || 1))).size;
       document.getElementById("rowCount").textContent = extractedRows.length
-        ? `Showing ${visibleRows.length} of ${extractedRows.length} rows`
+        ? `Showing ${visibleRows.length} of ${extractedRows.length} rows · ${pageCount} pages`
         : "No catalog loaded";
       document.getElementById("rowLimit").textContent = active
         ? "Lifetime: all rows and exports unlocked"
@@ -516,6 +520,7 @@
       document.getElementById("lockedExport").hidden = active || extractedRows.length <= trialRowLimit;
       document.getElementById("lockedExport").textContent = `Full export (${extractedRows.length - trialRowLimit} more rows) requires Lifetime.`;
       document.getElementById("workspaceBuyBtn").hidden = active || extractedRows.length <= trialRowLimit;
+      document.getElementById("workspaceUpgradeNotice").hidden = active;
     }
 
     function formatPrice(value) {
@@ -568,6 +573,7 @@
       const findColumn = names => headers.findIndex(header => names.includes(header));
       const skuColumn = findColumn(["sku", "item", "itemcode", "productcode", "productid", "code"]);
       const nameColumn = findColumn(["product", "productname", "name", "description", "itemname"]);
+      const categoryColumn = findColumn(["category", "productcategory", "department", "type"]);
       const priceColumn = findColumn(["price", "unitprice", "cost", "retailprice"]);
       const hasHeaders = skuColumn >= 0 && nameColumn >= 0 && priceColumn >= 0;
       const columns = hasHeaders ? [skuColumn, nameColumn, priceColumn] : [0, 1, 2];
@@ -577,6 +583,7 @@
       const result = dataRows.map((row, index) => ({
         sku: row[columns[0]] || "",
         name: row[columns[1]] || "",
+        category: categoryColumn >= 0 ? (row[categoryColumn] || "Uncategorized") : "Uncategorized",
         price: parsePrice(row[columns[2]]),
         page: pageColumn >= 0 ? (row[pageColumn] || 1) : index + 1,
         confidence: confidenceColumn >= 0 ? parseConfidence(row[confidenceColumn]) : 0.9
@@ -705,6 +712,7 @@
           : parseTextRows(await file.text());
         extractedRows = rows.map((row, index) => ({
           ...row,
+          category: row.category || "Uncategorized",
           page: row.page || index + 1,
           confidence: Number.isFinite(Number(row.confidence)) ? Number(row.confidence) : 0.9
         }));
@@ -731,9 +739,9 @@
       const quote = value => `'${String(value).replace(/'/g, "''")}'`;
       const statements = [
         "BEGIN TRANSACTION;",
-        "CREATE TABLE IF NOT EXISTS catalog_items (sku TEXT NOT NULL, product_name TEXT NOT NULL, price REAL NOT NULL, page INTEGER NOT NULL, confidence REAL NOT NULL);",
+        "CREATE TABLE IF NOT EXISTS catalog_items (sku TEXT NOT NULL, product_name TEXT NOT NULL, category TEXT NOT NULL, price REAL NOT NULL, page INTEGER NOT NULL, confidence REAL NOT NULL);",
         ...extractedRows.map(row =>
-          `INSERT INTO catalog_items (sku, product_name, price, page, confidence) VALUES (${quote(row.sku)}, ${quote(row.name)}, ${Number(row.price)}, ${Number.parseInt(row.page, 10) || 1}, ${Number(row.confidence) || 0});`
+          `INSERT INTO catalog_items (sku, product_name, category, price, page, confidence) VALUES (${quote(row.sku)}, ${quote(row.name)}, ${quote(row.category || "Uncategorized")}, ${Number(row.price)}, ${Number.parseInt(String(row.page).replace(/^\s*(?:p(?:age)?\.?\s*)/i, ""), 10) || 1}, ${Number(row.confidence) || 0});`
         ),
         "COMMIT;"
       ];
