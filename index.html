@@ -322,6 +322,13 @@
     const checkoutModal = document.getElementById("checkoutModal");
     const licenseModal = document.getElementById("licenseModal");
     const planBadge = document.getElementById("planBadge");
+    const VALID_KEY_HASHES = [
+      "93160820b0b115efde13d8cd3ca8bbe53503085a1b35485c981e3bab1205e166",
+      "589ec7d49f628b68498c4502967ead672e4ccaef041f33d46992b14361a3370f",
+      "6000c0e2a40db2bef6e0a488b9072a49060bc0d1d39a122802fdf679b95e4302",
+      "00a5c52c035255dd3d43c57f265b0b6921e71c4c3e7bf366a21ac37879c62b4e",
+      "494ded68d2307c46136cd8b9420e86121cf411ae4a1cff931dcb2557600bb91c"
+    ];
 
     function syncPlanBadge() {
       const saved = localStorage.getItem("catalog_to_db_license_v1");
@@ -388,12 +395,21 @@
     };
 
     const licenseMsg = document.getElementById("licenseMsg");
-    document.getElementById("saveLicenseBtn").onclick = () => {
-      const key = document.getElementById("licenseInput").value.trim();
-      if (!/^CATDB(-[A-Z0-9]{4}){3}$/i.test(key)) {
-        licenseMsg.textContent = "Format should be CATDB-XXXX-XXXX-XXXX.";
+    document.getElementById("saveLicenseBtn").onclick = async () => {
+      const key = document.getElementById("licenseInput").value.trim().toUpperCase();
+      let digest;
+      try {
+        digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+      } catch {
+        licenseMsg.textContent = "Unable to verify the license key. Please try again.";
         return;
       }
+      const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (!VALID_KEY_HASHES.includes(keyHash)) {
+        licenseMsg.textContent = "Invalid license key.";
+        return;
+      }
+
       localStorage.setItem("catalog_to_db_license_v1", JSON.stringify({ key, activatedAt: new Date().toISOString() }));
       syncPlanBadge();
       licenseMsg.textContent = "License saved locally.";
