@@ -276,8 +276,9 @@
     </div>
 
     <div class="field">
-      <label for="buyerEmail">Delivery Email (for license backup)</label>
-      <input id="buyerEmail" type="email" placeholder="you@company.com" required />
+      <label for="buyerEmail">Delivery Email (Optional — Backup Key Copy)</label>
+      <input id="buyerEmail" type="email" placeholder="you@company.com" />
+      <small>Optional. Used only to send a backup copy of your CATDB license key.</small>
     </div>
 
     <div class="pay-box">
@@ -351,7 +352,7 @@
       const emailInput = document.getElementById("buyerEmail");
       const email = emailInput.value.trim();
       const orderId = document.getElementById("binanceOrderId").value.trim();
-      if (!email || !emailInput.validity.valid) {
+      if (email && !emailInput.validity.valid) {
         checkoutMsg.textContent = "Please enter a valid delivery email.";
         return;
       }
@@ -362,12 +363,28 @@
 
       const subject = encodeURIComponent("CatalogDB payment reference");
       const body = encodeURIComponent(
-        `Delivery email: ${email}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`
+        `Delivery email: ${email || "Not provided"}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`
       );
       const emailLink = document.createElement("a");
       emailLink.href = `mailto:support@catalogdb.app?subject=${subject}&body=${body}`;
       emailLink.textContent = "Open email draft";
-      checkoutMsg.replaceChildren("Open this email draft and send it to submit your reference: ", emailLink);
+      const telegramLink = document.createElement("a");
+      telegramLink.href = "https://t.me/CatalogDB_Support";
+      telegramLink.target = "_blank";
+      telegramLink.rel = "noopener noreferrer";
+      telegramLink.textContent = "Send Order ID on Telegram";
+      telegramLink.className = "btn-primary";
+      telegramLink.style.cssText = "display: inline-block; margin-top: 10px; text-decoration: none;";
+      const supportNote = document.createElement("p");
+      supportNote.textContent =
+        "For faster manual verification, send your Binance Order ID or payment screenshot to @CatalogDB_Support.";
+      checkoutMsg.replaceChildren(
+        "Open this email draft and send it to submit your reference: ",
+        emailLink,
+        document.createElement("br"),
+        telegramLink,
+        supportNote
+      );
     };
 
     const licenseMsg = document.getElementById("licenseMsg");
