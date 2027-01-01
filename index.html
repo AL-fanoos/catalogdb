@@ -162,6 +162,12 @@
     .pay-box img { display: block; width: min(100%, 280px); height: auto; margin: 12px auto; border-radius: 8px; }
     .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .copy-row strong { font-size: 1rem; letter-spacing: 0.035em; overflow-wrap: anywhere; }
+    .auth-panel, .payment-proof { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+    .auth-panel form, .payment-proof form { margin-top: 10px; }
+    .auth-panel .field, .payment-proof .field { margin-bottom: 9px; }
+    .auth-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .auth-actions button { flex: 1; }
+    .transition-note { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.45; }
     .msg { font-size: 12px; margin-top: 10px; color: #a9eaff; min-height: 18px; overflow-wrap: anywhere; }
     .msg a { text-decoration: underline; }
     .msg.error { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid rgba(248, 113, 113, 0.55); border-radius: 10px; background: rgba(127, 29, 29, 0.22); color: #fecaca; }
@@ -439,6 +445,28 @@
       <small>Optional. Used only to send a backup copy of your CATDB license key.</small>
     </div>
 
+    <div class="pay-box auth-panel">
+      <div class="copy-row">
+        <strong id="accountTitle">Account</strong>
+        <span id="authStatus" role="status">Sign in to submit payment proof.</span>
+      </div>
+      <form id="authForm">
+        <div class="field">
+          <label for="authEmail">Account email</label>
+          <input id="authEmail" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="auth-actions">
+          <button class="btn-primary" id="signInBtn" type="button">Sign In</button>
+          <button class="btn-ghost" id="signUpBtn" type="button">Create Account</button>
+          <button class="btn-ghost" id="signOutBtn" type="button" hidden>Sign Out</button>
+        </div>
+      </form>
+    </div>
+
     <div class="pay-box">
       <div><span id="scanQrPrompt">Scan this Binance Pay QR code to pay</span> <strong>39 USDT</strong>.</div>
       <img
@@ -452,6 +480,19 @@
         <span><span id="billReferenceLabel">Bill reference:</span> <strong id="billReference">474532023827210240</strong></span>
         <button class="btn-ghost" id="copyReferenceBtn" type="button">Copy Reference</button>
       </div>
+      <form id="paymentProofForm" class="payment-proof">
+        <strong id="paymentProofTitle">Submit Payment Proof</strong>
+        <div class="field">
+          <label for="paymentEmail">Account email</label>
+          <input id="paymentEmail" type="email" autocomplete="email" readonly />
+        </div>
+        <div class="field">
+          <label for="paymentOrderId">Order ID</label>
+          <input id="paymentOrderId" type="text" autocomplete="off" />
+        </div>
+        <button class="btn-primary" id="submitPaymentProofBtn" type="submit" style="width:100%;">Submit Payment Proof</button>
+        <div class="msg" id="paymentProofStatus" role="status" aria-live="polite"></div>
+      </form>
     </div>
 
     <div class="field">
@@ -473,7 +514,8 @@
         <label for="licenseInput">License Key</label>
         <input id="licenseInput" type="text" placeholder="CATDB-XXXX-XXXX-XXXX" autocomplete="off" />
       </div>
-      <button class="btn-primary" id="saveLicenseBtn" type="button" style="width:100%;">Activate Locally</button>
+      <small id="licenseTransitionNote" class="transition-note">Test keys remain local during transition; purchased keys require the activate_license_key(p_key) RPC and a signed-in account.</small>
+      <button class="btn-primary" id="saveLicenseBtn" type="button" style="width:100%;margin-top:10px;">Verify &amp; Activate</button>
     </div>
     <div id="licenseSuccess" class="license-success" role="status" hidden>
       <span class="license-success-icon" aria-hidden="true">✓</span>
@@ -487,7 +529,17 @@
     <div class="msg" id="licenseMsg" aria-live="polite" aria-atomic="true"></div>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    // Use the project URL and public anon key; never put a service-role key in the browser.
+    const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const hasSupabaseConfig = SUPABASE_URL.startsWith("https://")
+      && !SUPABASE_URL.includes("YOUR_PROJECT_ID") && Boolean(SUPABASE_ANON_KEY)
+      && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+    const supabaseClient = window.supabase && hasSupabaseConfig
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
     const checkoutModal = document.getElementById("checkoutModal");
     const licenseModal = document.getElementById("licenseModal");
     const planBadge = document.getElementById("planBadge");
@@ -498,6 +550,7 @@
     const licenseMsg = document.getElementById("licenseMsg");
     const catalogRows = document.getElementById("catalogRows");
     const workspaceStatus = document.getElementById("workspaceStatus");
+    let currentUser = null;
     let extractedRows = [];
     let sampleCatalogLoaded = false;
     let workspaceBusy = false;
@@ -614,6 +667,31 @@
       "Binance Order / Bill ID": "رقم طلب Binance أو الفاتورة",
       "Enter your Binance Order or Bill ID": "أدخل رقم طلب Binance أو الفاتورة",
       "Submit Reference": "إرسال المرجع",
+      "Account": "الحساب",
+      "Sign in to submit payment proof.": "سجّل الدخول لإرسال إثبات الدفع.",
+      "Account email": "البريد الإلكتروني للحساب",
+      "Password": "كلمة المرور",
+      "Sign In": "تسجيل الدخول",
+      "Create Account": "إنشاء حساب",
+      "Sign Out": "تسجيل الخروج",
+      "Submit Payment Proof": "إرسال إثبات الدفع",
+      "Order ID": "رقم الطلب",
+      "Sign in before submitting payment proof.": "سجّل الدخول قبل إرسال إثبات الدفع.",
+      "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.": "لم يتم إعداد Supabase. حدّد SUPABASE_URL وSUPABASE_ANON_KEY.",
+      "Supabase client library could not be loaded.": "تعذّر تحميل مكتبة Supabase.",
+      "Unable to load payment request status.": "تعذّر تحميل حالة طلب الدفع.",
+      "Unable to submit payment proof.": "تعذّر إرسال إثبات الدفع.",
+      "Payment proof submitted. Status: ": "تم إرسال إثبات الدفع. الحالة: ",
+      "Latest payment request status: ": "حالة أحدث طلب دفع: ",
+      "pending": "قيد الانتظار",
+      "verified": "تم التحقق",
+      "Verification pending": "التحقق قيد الانتظار",
+      "Check your email to confirm your account, then sign in.": "تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول.",
+      "Signed in as ": "تم تسجيل الدخول باسم ",
+      "Signed out.": "تم تسجيل الخروج.",
+      "Test keys remain local during transition; purchased keys require the activate_license_key(p_key) RPC and a signed-in account.": "تبقى مفاتيح الاختبار محلية خلال الفترة الانتقالية؛ وتتطلب المفاتيح المشتراة دالة activate_license_key(p_key) وحسابًا مسجّلًا.",
+      "Verify & Activate": "تحقق وفعّل",
+      "Please sign in to activate a purchased license key.": "سجّل الدخول لتفعيل مفتاح الترخيص المشترى.",
       "Activate Lifetime License": "تفعيل ترخيص مدى الحياة",
       "License Key": "مفتاح الترخيص",
       "Activate Locally": "التفعيل محليًا",
@@ -766,9 +844,21 @@
         ["#billReferenceLabel", "Bill reference:"],
         ["label[for='binanceOrderId']", "Binance Order / Bill ID"],
         ["#submitReferenceBtn", "Submit Reference"],
+        ["#accountTitle", "Account"],
+        ["#authStatus", currentUser ? `Signed in as ${currentUser.email}` : supabaseClient ? "Sign in to submit payment proof." : hasSupabaseConfig ? "Supabase client library could not be loaded." : "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY."],
+        ["label[for='authEmail']", "Account email"],
+        ["label[for='authPassword']", "Password"],
+        ["#signInBtn", "Sign In"],
+        ["#signUpBtn", "Create Account"],
+        ["#signOutBtn", "Sign Out"],
+        ["#paymentProofTitle", "Submit Payment Proof"],
+        ["label[for='paymentEmail']", "Account email"],
+        ["label[for='paymentOrderId']", "Order ID"],
+        ["#submitPaymentProofBtn", "Submit Payment Proof"],
+        ["#licenseTransitionNote", "Test keys remain local during transition; purchased keys require the activate_license_key(p_key) RPC and a signed-in account."],
         ["#licenseModal .modal-head strong", "Activate Lifetime License"],
         ["label[for='licenseInput']", "License Key"],
-        ["#saveLicenseBtn", "Activate Locally"],
+        ["#saveLicenseBtn", "Verify & Activate"],
         ["#licenseKeyLabel", "Key:"],
         ["#workspaceStatus", "Load the 30-row sample catalog or choose a local file to get started."],
         ["#rowLimit", isLifetimeActive() ? "Lifetime: all rows and exports unlocked" : "Trial preview: up to 25 rows"],
@@ -789,6 +879,7 @@
       document.getElementById("languageToggle").setAttribute("aria-label", language === "ar" ? "تغيير اللغة" : "Switch language");
       document.getElementById("buyerEmail").placeholder = language === "ar" ? "name@company.com" : "you@company.com";
       document.getElementById("binanceOrderId").placeholder = t("Enter your Binance Order or Bill ID");
+      document.getElementById("paymentOrderId").placeholder = t("Enter your Binance Order or Bill ID");
       document.getElementById("licenseInput").placeholder = "CATDB-XXXX-XXXX-XXXX";
       document.getElementById("exportJsonBtn").textContent = t("Download JSON");
       const workspaceHeaders = document.querySelectorAll(".table-scroll thead th");
@@ -868,6 +959,62 @@
       updateWorkspace();
     }
     syncPlanBadge();
+
+    const authStatus = document.getElementById("authStatus");
+    const paymentProofStatus = document.getElementById("paymentProofStatus");
+    const authEmail = document.getElementById("authEmail");
+    const authPassword = document.getElementById("authPassword");
+    const paymentEmail = document.getElementById("paymentEmail");
+
+    function syncAuthUI(message) {
+      const signedIn = Boolean(currentUser);
+      authEmail.closest(".field").hidden = signedIn;
+      authPassword.closest(".field").hidden = signedIn;
+      document.getElementById("signInBtn").hidden = signedIn;
+      document.getElementById("signUpBtn").hidden = signedIn;
+      document.getElementById("signOutBtn").hidden = !signedIn;
+      paymentEmail.value = currentUser?.email || "";
+      if (currentUser?.email && !document.getElementById("buyerEmail").value) {
+        document.getElementById("buyerEmail").value = currentUser.email;
+      }
+      authStatus.className = "";
+      authStatus.textContent = message || (signedIn
+        ? `${t("Signed in as ")}${currentUser.email || ""}`
+        : supabaseClient ? t("Sign in to submit payment proof.") : t(hasSupabaseConfig ? "Supabase client library could not be loaded." : "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY."));
+    }
+
+    async function loadLatestPaymentStatus(user) {
+      if (!supabaseClient || !user) return;
+      let result;
+      try {
+        result = await supabaseClient
+          .from("payment_requests")
+          .select("status")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+      } catch (error) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = t("Unable to load payment request status.") + ` ${error.message || String(error)}`;
+        return null;
+      }
+      const { data, error } = result;
+      if (error) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = t("Unable to load payment request status.") + ` ${error.message}`;
+        return null;
+      }
+      if (!data) {
+        paymentProofStatus.className = "msg";
+        paymentProofStatus.textContent = "";
+        return null;
+      }
+      const status = data.status === "pending" || data.status === "verified" ? t(data.status) : String(data.status || "");
+      paymentProofStatus.className = "msg";
+      paymentProofStatus.textContent = `${t("Latest payment request status: ")}${status}`;
+      return status;
+    }
 
     const sampleCatalog = [
       ["ACM-1001", "Acrylic Desk Organizer", "Desk Accessories", 18.95],
@@ -1647,6 +1794,132 @@
       );
     };
 
+    async function signInOrSignUp(action) {
+      if (!supabaseClient) {
+        syncAuthUI(t(hasSupabaseConfig ? "Supabase client library could not be loaded." : "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY."));
+        return;
+      }
+      if (!authEmail.validity.valid || !authEmail.value.trim() || !authPassword.value) {
+        authEmail.reportValidity();
+        authPassword.reportValidity();
+        return;
+      }
+      const method = action === "signup" ? "signUp" : "signInWithPassword";
+      let result;
+      try {
+        result = await supabaseClient.auth[method]({
+          email: authEmail.value.trim(),
+          password: authPassword.value
+        });
+      } catch (error) {
+        authStatus.className = "msg error";
+        authStatus.textContent = error.message || String(error);
+        return;
+      }
+      const { data, error } = result;
+      if (error) {
+        authStatus.className = "msg error";
+        authStatus.textContent = error.message;
+        return;
+      }
+      authStatus.className = "";
+      if (action === "signup" && !data.session) {
+        authStatus.textContent = t("Check your email to confirm your account, then sign in.");
+      }
+    }
+
+    document.getElementById("authForm").onsubmit = event => {
+      event.preventDefault();
+      signInOrSignUp("signin");
+    };
+    document.getElementById("signInBtn").onclick = () => signInOrSignUp("signin");
+    document.getElementById("signUpBtn").onclick = () => signInOrSignUp("signup");
+    document.getElementById("signOutBtn").onclick = async () => {
+      let result;
+      try {
+        result = await supabaseClient.auth.signOut();
+      } catch (error) {
+        authStatus.className = "msg error";
+        authStatus.textContent = error.message || String(error);
+        return;
+      }
+      const { error } = result;
+      if (error) {
+        authStatus.className = "msg error";
+        authStatus.textContent = error.message;
+        return;
+      }
+      authStatus.className = "";
+      authStatus.textContent = t("Signed out.");
+    };
+
+    document.getElementById("paymentProofForm").onsubmit = async event => {
+      event.preventDefault();
+      if (!supabaseClient) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = t(hasSupabaseConfig ? "Supabase client library could not be loaded." : "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.");
+        return;
+      }
+      if (!currentUser) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = t("Sign in before submitting payment proof.");
+        return;
+      }
+      const orderId = document.getElementById("paymentOrderId").value.trim();
+      if (!orderId) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = t("Please enter your Binance Order or Bill ID.");
+        return;
+      }
+      let result;
+      try {
+        result = await supabaseClient.from("payment_requests").insert({
+          user_id: currentUser.id,
+          email: currentUser.email,
+          order_id: orderId,
+          amount_usdt: 39,
+          bill_ref: "474532023827210240"
+        });
+      } catch (error) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = `${t("Unable to submit payment proof.")} ${error.message || String(error)}`;
+        return;
+      }
+      const { error } = result;
+      if (error) {
+        paymentProofStatus.className = "msg error";
+        paymentProofStatus.textContent = `${t("Unable to submit payment proof.")} ${error.message}`;
+        return;
+      }
+      paymentProofStatus.className = "msg";
+      paymentProofStatus.textContent = `${t("Payment proof submitted. Status: ")}${t("pending")}`;
+      await loadLatestPaymentStatus(currentUser);
+    };
+
+    if (supabaseClient) {
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        currentUser = session?.user || null;
+        syncAuthUI();
+        if (currentUser) setTimeout(() => loadLatestPaymentStatus(currentUser), 0);
+        else paymentProofStatus.textContent = "";
+      });
+      supabaseClient.auth.getSession().then(({ data, error }) => {
+        if (error) {
+          authStatus.className = "msg error";
+          authStatus.textContent = error.message;
+          return;
+        }
+        currentUser = data.session?.user || null;
+        syncAuthUI();
+        if (currentUser) loadLatestPaymentStatus(currentUser);
+      }).catch(error => {
+        authStatus.className = "msg error";
+        authStatus.textContent = error.message || String(error);
+      });
+    } else {
+      syncAuthUI();
+    }
+
     function showLicenseForm() {
       licenseForm.hidden = false;
       licenseSuccess.hidden = true;
@@ -1694,17 +1967,42 @@
 
     document.getElementById("saveLicenseBtn").onclick = async () => {
       const key = licenseInput.value.trim().toUpperCase();
-      let digest;
-      try {
-        digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-      } catch {
-        showLicenseError("Unable to verify the license key.", "Please try again.");
-        return;
-      }
-      const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-      if (!VALID_KEY_HASHES.includes(keyHash)) {
+      if (!key) {
         showLicenseError("Invalid license key.", "Make sure the key matches your purchase.");
         return;
+      }
+      if (currentUser && supabaseClient) {
+        let result;
+        try {
+          result = await supabaseClient.rpc("activate_license_key", { p_key: key });
+        } catch (error) {
+          showLicenseError("Unable to verify the license key.", "Please try again.");
+          licenseMsg.append(document.createTextNode(` ${error.message || String(error)}`));
+          return;
+        }
+        const { data, error } = result;
+        if (error) {
+          showLicenseError("Unable to verify the license key.", "Please try again.");
+          licenseMsg.append(document.createTextNode(` ${error.message}`));
+          return;
+        }
+        if (!(data === true || data?.activated === true || data?.valid === true)) {
+          showLicenseError("Invalid license key.", "Make sure the key matches your purchase.");
+          return;
+        }
+      } else {
+        let digest;
+        try {
+          digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+        } catch {
+          showLicenseError("Unable to verify the license key.", "Please try again.");
+          return;
+        }
+        const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (!VALID_KEY_HASHES.includes(keyHash)) {
+          showLicenseError(supabaseClient ? "Please sign in to activate a purchased license key." : "Invalid license key.", "Please try again.");
+          return;
+        }
       }
 
       localStorage.setItem("catalog_to_db_license_v1", JSON.stringify({ key, activatedAt: new Date().toISOString() }));
