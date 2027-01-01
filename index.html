@@ -264,7 +264,7 @@
   <footer>
     <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
       <span>CatalogDB — Digital software license. No financial or investment advice.</span>
-      <span>Support: support@catalogdb.app</span>
+      <span>Support: <a href="https://t.me/CatalogDB_Support" target="_blank" rel="noopener noreferrer">Telegram: @CatalogDB_Support</a> · <a href="mailto:redmaster395@gmail.com">redmaster395@gmail.com</a></span>
     </div>
   </footer>
 
@@ -288,7 +288,7 @@
         alt="Binance Pay QR code for 39 USDT"
         onerror="this.hidden = true; document.getElementById('qrFallback').hidden = false;"
       />
-      <p id="qrFallback" hidden>Binance Pay QR code unavailable. Please contact support@catalogdb.app.</p>
+      <p id="qrFallback" hidden>Binance Pay QR code unavailable. Please contact redmaster395@gmail.com.</p>
       <p class="timer">The request link/QR is valid for approximately 30 days from creation.</p>
       <div class="copy-row">
         <span>Bill reference: <strong id="billReference">474532023827210240</strong></span>
@@ -366,7 +366,7 @@
         `Delivery email: ${email || "Not provided"}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`
       );
       const emailLink = document.createElement("a");
-      emailLink.href = `mailto:support@catalogdb.app?subject=${subject}&body=${body}`;
+      emailLink.href = `mailto:redmaster395@gmail.com?subject=${subject}&body=${body}`;
       emailLink.textContent = "Open email draft";
       const telegramLink = document.createElement("a");
       telegramLink.href = "https://t.me/CatalogDB_Support";
