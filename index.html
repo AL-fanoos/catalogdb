@@ -48,7 +48,8 @@
       background: linear-gradient(135deg, var(--accent), #2563eb);
       color: #061021; font-weight: 900;
     }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nav-actions .badge, .nav-actions button { white-space: nowrap; flex-shrink: 0; }
     .badge {
       font-size: 12px; padding: 5px 10px; border-radius: 999px;
       border: 1px solid var(--border); color: var(--muted);
@@ -115,11 +116,8 @@
     }
     dialog::backdrop { background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
-    .tab.active { background: rgba(56, 189, 248, 0.16); color: var(--text); border-color: var(--accent); }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
-    input, select {
+    input {
       background: var(--bg); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
     }
@@ -127,13 +125,21 @@
       background: var(--bg); border: 1px dashed rgba(56, 189, 248, 0.45);
       border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 13px;
     }
-    .timer { color: #fde68a; font-weight: 700; }
+    .pay-box img { display: block; width: min(100%, 300px); height: auto; margin: 12px auto; border-radius: 8px; }
+    .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .copy-row strong { font-size: 1.05rem; letter-spacing: 0.04em; }
     .msg { font-size: 13px; margin-top: 10px; color: #bae6fd; min-height: 18px; }
+    .msg a { text-decoration: underline; }
 
     footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px; color: var(--muted); font-size: 13px; }
 
     @media (max-width: 860px) {
       .hero { grid-template-columns: 1fr; padding-top: 40px; }
+    }
+    @media (max-width: 600px) {
+      .nav { height: auto; min-height: 68px; flex-wrap: wrap; padding: 10px 0; gap: 8px; }
+      .nav-actions { width: 100%; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+      .nav-actions button { padding: 9px 10px; font-size: 12px; }
     }
   </style>
 </head>
@@ -162,7 +168,6 @@
           and export a single <code>.sqlite</code> file—100% inside your browser.
         </p>
         <div class="hero-cta">
-          <button class="btn-primary" id="heroBuyBtn" type="button">Pay with Binance Pay ($39)</button>
           <a class="btn-ghost" href="#pricing" style="padding:11px 16px;border-radius:11px;">Compare Trial vs Lifetime</a>
         </div>
         <div class="trust-row">
@@ -221,7 +226,7 @@
       </div>
       <div class="card">
         <h3>Crypto-Native Checkout</h3>
-        <p>Pay once in USDT via Binance Pay (zero network fee) or BEP20/TRC20 with instant key activation.</p>
+        <p>Pay once in USDT using the Binance Pay QR code, then submit your order reference.</p>
       </div>
     </section>
 
@@ -270,44 +275,31 @@
       <button class="btn-ghost" id="closeCheckoutBtn" type="button">✕</button>
     </div>
 
-    <div class="tabs">
-      <button class="tab active" id="tabBinancePay" type="button">Binance Pay (0 Fee)</button>
-      <button class="tab" id="tabManualUsdt" type="button">USDT Transfer + TxID</button>
-    </div>
-
     <div class="field">
       <label for="buyerEmail">Delivery Email (for license backup)</label>
       <input id="buyerEmail" type="email" placeholder="you@company.com" required />
     </div>
 
-    <div id="panelBinancePay" class="pay-box">
-      <div>Request link expires in approximately 30 days.</div>
-      <p style="margin:8px 0 10px;color:var(--muted);">
-        Click below to open the Binance Pay request for 39 USDT.
-      </p>
-      <button class="btn-gold" id="createOrderBtn" type="button" style="width:100%;">
-        Open Binance Pay Request
-      </button>
+    <div class="pay-box">
+      <div>Scan this Binance Pay QR code to pay <strong>39 USDT</strong>.</div>
+      <img
+        src="./binance-qr.png"
+        alt="Binance Pay QR code for 39 USDT"
+        onerror="this.hidden = true; document.getElementById('qrFallback').hidden = false;"
+      />
+      <p id="qrFallback" hidden>Binance Pay QR code unavailable. Please contact support@catalogdb.app.</p>
+      <p class="timer">The request link/QR is valid for approximately 30 days from creation.</p>
+      <div class="copy-row">
+        <span>Bill reference: <strong id="billReference">474532023827210240</strong></span>
+        <button class="btn-ghost" id="copyReferenceBtn" type="button">Copy Reference</button>
+      </div>
     </div>
 
-    <div id="panelManualUsdt" class="pay-box" style="display:none;">
-      <div class="field" style="margin-bottom:8px;">
-        <label for="networkSelect">Network</label>
-        <select id="networkSelect">
-          <option value="BEP20">BNB Smart Chain (BEP20) — Low fee</option>
-          <option value="TRC20">TRON (TRC20)</option>
-        </select>
-      </div>
-      <div>Send exact <strong>39 USDT</strong> via Binance Pay to: <strong>Binhussein</strong></div>
-      <div class="field" style="margin:10px 0 0;">
-        <label for="txIdInput">Transaction Hash / Binance Order ID</label>
-        <input id="txIdInput" type="text" placeholder="e.g. 0x9a4f... or Order ID" />
-      </div>
-      <button class="btn-primary" id="submitTxBtn" type="button" style="width:100%;margin-top:8px;">
-        Submit for Verification
-      </button>
+    <div class="field">
+      <label for="binanceOrderId">Binance Order / Bill ID</label>
+      <input id="binanceOrderId" type="text" placeholder="Enter your Binance Order or Bill ID" required />
     </div>
-
+    <button class="btn-primary" id="submitReferenceBtn" type="button" style="width:100%;">Submit Reference</button>
     <div class="msg" id="checkoutMsg"></div>
   </dialog>
 
@@ -340,40 +332,42 @@
     syncPlanBadge();
 
     document.getElementById("openBuyBtn").onclick = () => checkoutModal.showModal();
-    document.getElementById("heroBuyBtn").onclick = () => checkoutModal.showModal();
     document.getElementById("closeCheckoutBtn").onclick = () => checkoutModal.close();
 
     document.getElementById("openLicenseBtn").onclick = () => licenseModal.showModal();
     document.getElementById("closeLicenseBtn").onclick = () => licenseModal.close();
 
-    const tabPay = document.getElementById("tabBinancePay");
-    const tabTx = document.getElementById("tabManualUsdt");
-    const panelPay = document.getElementById("panelBinancePay");
-    const panelTx = document.getElementById("panelManualUsdt");
-
-    tabPay.onclick = () => {
-      tabPay.classList.add("active"); tabTx.classList.remove("active");
-      panelPay.style.display = "block"; panelTx.style.display = "none";
-    };
-    tabTx.onclick = () => {
-      tabTx.classList.add("active"); tabPay.classList.remove("active");
-      panelTx.style.display = "block"; panelPay.style.display = "none";
-    };
-
     const checkoutMsg = document.getElementById("checkoutMsg");
-    document.getElementById("createOrderBtn").onclick = () => {
-      const email = document.getElementById("buyerEmail").value.trim();
-      if (!email) return (checkoutMsg.textContent = "Please enter your delivery email first.");
-      const binancePayUrl = "https://pay.binance.com/en/pay?recipient=Binhussein&amount=39&currency=USDT";
-      window.open(binancePayUrl, "_blank", "noopener,noreferrer");
-      checkoutMsg.textContent = "Binance Pay request opened in a new tab.";
+    document.getElementById("copyReferenceBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById("billReference").textContent);
+        checkoutMsg.textContent = "Bill reference copied.";
+      } catch {
+        checkoutMsg.textContent = "Could not access the clipboard. Please copy the bill reference manually.";
+      }
     };
 
-    document.getElementById("submitTxBtn").onclick = () => {
-      const tx = document.getElementById("txIdInput").value.trim();
-      checkoutMsg.textContent = tx
-        ? `Recorded ${tx}. Verification will unlock your CATDB key.`
-        : "Please paste a Transaction Hash or Order ID.";
+    document.getElementById("submitReferenceBtn").onclick = () => {
+      const emailInput = document.getElementById("buyerEmail");
+      const email = emailInput.value.trim();
+      const orderId = document.getElementById("binanceOrderId").value.trim();
+      if (!email || !emailInput.validity.valid) {
+        checkoutMsg.textContent = "Please enter a valid delivery email.";
+        return;
+      }
+      if (!orderId) {
+        checkoutMsg.textContent = "Please enter your Binance Order or Bill ID.";
+        return;
+      }
+
+      const subject = encodeURIComponent("CatalogDB payment reference");
+      const body = encodeURIComponent(
+        `Delivery email: ${email}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`
+      );
+      const emailLink = document.createElement("a");
+      emailLink.href = `mailto:support@catalogdb.app?subject=${subject}&body=${body}`;
+      emailLink.textContent = "Open email draft";
+      checkoutMsg.replaceChildren("Open this email draft and send it to submit your reference: ", emailLink);
     };
 
     const licenseMsg = document.getElementById("licenseMsg");
