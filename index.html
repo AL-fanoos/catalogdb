@@ -238,6 +238,7 @@
         <button class="btn-ghost language-toggle" id="languageToggle" type="button" aria-label="Switch language">
           <span id="languageEnglish" aria-current="true">EN</span> | <span id="languageArabic" aria-current="false">عربي</span>
         </button>
+        <button class="btn-ghost" id="openAccountBtn" type="button">Account</button>
         <button class="btn-ghost" id="openLicenseBtn" type="button">Activate Key</button>
         <button class="btn-gold" id="openBuyBtn" type="button">Buy Lifetime — $39</button>
       </div>
@@ -673,6 +674,7 @@
       "Password": "كلمة المرور",
       "Sign In": "تسجيل الدخول",
       "Create Account": "إنشاء حساب",
+      "Account": "الحساب",
       "Sign Out": "تسجيل الخروج",
       "Submit Payment Proof": "إرسال إثبات الدفع",
       "Order ID": "رقم الطلب",
@@ -753,6 +755,7 @@
       }
       const texts = [
         ["#planBadge", isLifetimeActive() ? "Lifetime Active" : "Trial: 15 pages / 25 rows"],
+        ["#openAccountBtn", "Account"],
         ["#openLicenseBtn", isLifetimeActive() ? "Manage License" : "Activate Key"],
         ["#openBuyBtn", "Buy Lifetime — $39"],
         ["#licenseBanner", "Lifetime License Active — Unlimited local exports unlocked"],
@@ -1718,6 +1721,7 @@
 
     document.getElementById("workspaceBuyBtn").onclick = () => checkoutModal.showModal();
 
+    document.getElementById("openAccountBtn").onclick = () => checkoutModal.showModal();
     document.getElementById("openBuyBtn").onclick = () => checkoutModal.showModal();
     document.getElementById("closeCheckoutBtn").onclick = () => checkoutModal.close();
 
