@@ -74,6 +74,11 @@
       padding: 6px 12px; border-radius: 999px; font-size: 13px;
       background: rgba(56, 189, 248, 0.12); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.3);
     }
+    .license-banner {
+      margin-top: 24px; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.1);
+      color: #bbf7d0; font-size: 14px; font-weight: 600;
+    }
     h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
     .lead { color: var(--muted); font-size: 1.05rem; max-width: 58ch; margin: 0 0 24px; }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -130,6 +135,24 @@
     .copy-row strong { font-size: 1.05rem; letter-spacing: 0.04em; }
     .msg { font-size: 13px; margin-top: 10px; color: #bae6fd; min-height: 18px; }
     .msg a { text-decoration: underline; }
+    .msg.error {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+      border: 1px solid rgba(248, 113, 113, 0.55); border-radius: 10px;
+      background: rgba(127, 29, 29, 0.22); color: #fecaca;
+    }
+    .error-icon { font-size: 18px; line-height: 1.3; }
+    .error-content { display: grid; gap: 4px; }
+    .error-content a { color: #fecaca; text-decoration: underline; }
+    .license-success {
+      display: grid; justify-items: center; gap: 8px; padding: 20px 12px;
+      text-align: center; color: #bbf7d0;
+    }
+    .license-success[hidden] { display: none; }
+    .license-success-icon { font-size: 30px; }
+    .license-success strong { font-size: 1.15rem; }
+    .license-success code { color: var(--text); }
+    .license-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+    .license-actions button { flex: 1; }
 
     footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px; color: var(--muted); font-size: 13px; }
 
@@ -159,6 +182,9 @@
   </header>
 
   <main class="container">
+    <div id="licenseBanner" class="license-banner" role="status" hidden>
+      Lifetime License Active — Unlimited local exports unlocked
+    </div>
     <section class="hero">
       <div>
         <span class="pill">Local-First • Zero Server Upload • One-Time License</span>
@@ -310,18 +336,34 @@
       <strong>Activate Lifetime License</strong>
       <button class="btn-ghost" id="closeLicenseBtn" type="button">✕</button>
     </div>
-    <div class="field">
-      <label for="licenseInput">License Key</label>
-      <input id="licenseInput" type="text" placeholder="CATDB-XXXX-XXXX-XXXX" />
+    <div id="licenseForm">
+      <div class="field">
+        <label for="licenseInput">License Key</label>
+        <input id="licenseInput" type="text" placeholder="CATDB-XXXX-XXXX-XXXX" autocomplete="off" />
+      </div>
+      <button class="btn-primary" id="saveLicenseBtn" type="button" style="width:100%;">Activate Locally</button>
     </div>
-    <button class="btn-primary" id="saveLicenseBtn" type="button" style="width:100%;">Activate Locally</button>
-    <div class="msg" id="licenseMsg"></div>
+    <div id="licenseSuccess" class="license-success" role="status" hidden>
+      <span class="license-success-icon" aria-hidden="true">✓</span>
+      <strong>Lifetime License Active</strong>
+      <span>Key: <code id="maskedKeyPreview">CATDB-••••-XXXX</code></span>
+    </div>
+    <div class="license-actions">
+      <button class="btn-ghost" id="clearLicenseBtn" type="button">Clear / Switch Key</button>
+      <button class="btn-primary" id="continueCatalogBtn" type="button" hidden>Continue to CatalogDB</button>
+    </div>
+    <div class="msg" id="licenseMsg" aria-live="polite" aria-atomic="true"></div>
   </dialog>
 
   <script>
     const checkoutModal = document.getElementById("checkoutModal");
     const licenseModal = document.getElementById("licenseModal");
     const planBadge = document.getElementById("planBadge");
+    const licenseBanner = document.getElementById("licenseBanner");
+    const licenseInput = document.getElementById("licenseInput");
+    const licenseForm = document.getElementById("licenseForm");
+    const licenseSuccess = document.getElementById("licenseSuccess");
+    const licenseMsg = document.getElementById("licenseMsg");
     const VALID_KEY_HASHES = [
       "93160820b0b115efde13d8cd3ca8bbe53503085a1b35485c981e3bab1205e166",
       "589ec7d49f628b68498c4502967ead672e4ccaef041f33d46992b14361a3370f",
@@ -332,18 +374,47 @@
 
     function syncPlanBadge() {
       const saved = localStorage.getItem("catalog_to_db_license_v1");
-      if (saved) {
+      const active = Boolean(saved);
+      if (active) {
         planBadge.textContent = "Lifetime Active";
         planBadge.className = "badge pro";
+      } else {
+        planBadge.textContent = "Trial: 15 pages / 25 rows";
+        planBadge.className = "badge";
       }
+      licenseBanner.hidden = !active;
+      document.getElementById("openBuyBtn").hidden = active;
+      document.getElementById("openLicenseBtn").textContent = active ? "Manage License" : "Activate Key";
     }
     syncPlanBadge();
 
     document.getElementById("openBuyBtn").onclick = () => checkoutModal.showModal();
     document.getElementById("closeCheckoutBtn").onclick = () => checkoutModal.close();
 
-    document.getElementById("openLicenseBtn").onclick = () => licenseModal.showModal();
+    document.getElementById("openLicenseBtn").onclick = () => {
+      const saved = localStorage.getItem("catalog_to_db_license_v1");
+      if (saved) {
+        let key = "";
+        try {
+          const savedKey = JSON.parse(saved).key;
+          key = typeof savedKey === "string" ? savedKey : "";
+        } catch {
+          key = "";
+        }
+        showLicenseSuccess(key);
+      } else {
+        showLicenseForm();
+      }
+      licenseModal.showModal();
+    };
     document.getElementById("closeLicenseBtn").onclick = () => licenseModal.close();
+    document.getElementById("continueCatalogBtn").onclick = () => licenseModal.close();
+    document.getElementById("clearLicenseBtn").onclick = () => {
+      localStorage.removeItem("catalog_to_db_license_v1");
+      syncPlanBadge();
+      licenseInput.value = "";
+      showLicenseForm();
+    };
 
     const checkoutMsg = document.getElementById("checkoutMsg");
     document.getElementById("copyReferenceBtn").onclick = async () => {
@@ -394,25 +465,67 @@
       );
     };
 
-    const licenseMsg = document.getElementById("licenseMsg");
+    function showLicenseForm() {
+      licenseForm.hidden = false;
+      licenseSuccess.hidden = true;
+      document.getElementById("continueCatalogBtn").hidden = true;
+      licenseMsg.className = "msg";
+      licenseMsg.replaceChildren();
+    }
+
+    function showLicenseSuccess(key) {
+      licenseForm.hidden = true;
+      licenseSuccess.hidden = false;
+      document.getElementById("continueCatalogBtn").hidden = false;
+      document.getElementById("maskedKeyPreview").textContent =
+        key ? `CATDB-••••-${key.slice(-4)}` : "CATDB-••••-XXXX";
+      licenseMsg.className = "msg";
+      licenseMsg.replaceChildren();
+    }
+
+    function showLicenseError(title, guidance) {
+      const icon = document.createElement("span");
+      icon.className = "error-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "⚠";
+      const content = document.createElement("span");
+      content.className = "error-content";
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      const help = document.createElement("span");
+      help.append(guidance, " Check the key's hyphens and uppercase letters, or contact ");
+      const telegram = document.createElement("a");
+      telegram.href = "https://t.me/CatalogDB_Support";
+      telegram.target = "_blank";
+      telegram.rel = "noopener noreferrer";
+      telegram.textContent = "@CatalogDB_Support";
+      const email = document.createElement("a");
+      email.href = "mailto:redmaster395@gmail.com";
+      email.textContent = "redmaster395@gmail.com";
+      help.append(telegram, " or ", email, ".");
+      content.append(heading, help);
+      licenseMsg.className = "msg error";
+      licenseMsg.replaceChildren(icon, content);
+    }
+
     document.getElementById("saveLicenseBtn").onclick = async () => {
-      const key = document.getElementById("licenseInput").value.trim().toUpperCase();
+      const key = licenseInput.value.trim().toUpperCase();
       let digest;
       try {
         digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
       } catch {
-        licenseMsg.textContent = "Unable to verify the license key. Please try again.";
+        showLicenseError("Unable to verify the license key.", "Please try again.");
         return;
       }
       const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
       if (!VALID_KEY_HASHES.includes(keyHash)) {
-        licenseMsg.textContent = "Invalid license key.";
+        showLicenseError("Invalid license key.", "Make sure the key matches your purchase.");
         return;
       }
 
       localStorage.setItem("catalog_to_db_license_v1", JSON.stringify({ key, activatedAt: new Date().toISOString() }));
       syncPlanBadge();
-      licenseMsg.textContent = "License saved locally.";
+      showLicenseSuccess(key);
     };
   </script>
 </body>
