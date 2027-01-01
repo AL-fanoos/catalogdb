@@ -8,183 +8,216 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
     :root {
-      --bg: #0b1020;
-      --surface: #121a30;
-      --surface-2: #182340;
-      --text: #eef2ff;
-      --muted: #9aa7c7;
-      --accent: #38bdf8;
-      --accent-2: #f59e0b;
-      --ok: #22c55e;
-      --border: rgba(148, 163, 184, 0.2);
-      --radius: 16px;
+      color-scheme: dark;
+      --bg: #0b1220;
+      --surface: #111c2e;
+      --surface-2: #17263b;
+      --text: #edf4ff;
+      --muted: #a4b3c9;
+      --accent: #67d5f5;
+      --accent-2: #f3bf69;
+      --ok: #55d6a1;
+      --border: #2a3a50;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: var(--app-font, ui-sans-serif), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%), var(--bg);
+      background: radial-gradient(ellipse at 82% -12%, rgba(52, 126, 166, 0.17), transparent 42%), var(--bg);
       color: var(--text);
       line-height: 1.55;
     }
-
     a { color: inherit; text-decoration: none; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-
-    /* Nav */
+    .container { width: min(1180px, 100%); margin: 0 auto; padding: 0 24px; }
     header {
       position: sticky; top: 0; z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(11, 16, 32, 0.78);
+      backdrop-filter: blur(14px);
+      background: rgba(11, 18, 32, 0.94);
       border-bottom: 1px solid var(--border);
     }
-    .nav {
-      display: flex; align-items: center; justify-content: space-between;
-      height: 68px; gap: 16px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.2px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 66px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: 0.2px; }
     .logo {
-      width: 32px; height: 32px; border-radius: 9px;
+      width: 34px; height: 34px; border-radius: 10px;
       display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--accent), #2563eb);
-      color: #061021; font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), #5da7e8);
+      color: #071321; font-weight: 900;
     }
-    .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .nav-actions .badge, .nav-actions button { white-space: nowrap; flex-shrink: 0; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-actions button { white-space: nowrap; }
     .badge {
+      display: inline-flex; align-items: center; gap: 6px;
       font-size: 12px; padding: 5px 10px; border-radius: 999px;
-      border: 1px solid var(--border); color: var(--muted);
+      border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
     }
-    .badge.pro { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: rgba(34, 197, 94, 0.1); }
+    .badge.pro { border-color: rgba(85, 214, 161, 0.48); color: #9ef0ca; background: rgba(85, 214, 161, 0.1); }
     .language-toggle { padding: 8px 11px; font-size: 13px; }
     .language-toggle [aria-current="true"] { color: var(--accent); font-weight: 800; }
-
-    /* Buttons */
     button {
-      cursor: pointer; border: 0; border-radius: 11px;
-      padding: 11px 16px; font-weight: 600; font-size: 14px;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      cursor: pointer; border: 0; border-radius: 10px;
+      padding: 10px 14px; font-weight: 650; font-size: 13px;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
     }
     button:active { transform: scale(0.98); }
-    .btn-primary { background: var(--accent); color: #061326; }
-    .btn-gold { background: var(--accent-2); color: #1a1203; }
+    button:disabled { cursor: not-allowed; opacity: 0.48; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .btn-primary { background: var(--accent); color: #071321; }
+    .btn-gold { background: var(--accent-2); color: #1c160b; }
     .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: #66809d; }
 
-    /* Hero */
-    .hero { padding: 68px 0 44px; display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 28px; align-items: center; }
+    .status-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-top: 24px; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 11px; background: rgba(17, 28, 46, 0.76);
+      color: var(--muted); font-size: 12px;
+    }
+    .status-strip > div { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; min-width: 0; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(85, 214, 161, 0.12); }
+    .license-banner {
+      margin: 0; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid rgba(85, 214, 161, 0.4); background: rgba(85, 214, 161, 0.1);
+      color: #a5f3cf; font-size: 12px; font-weight: 650;
+    }
+    .hero { padding: 38px 0 22px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; }
     .pill {
       display: inline-flex; gap: 8px; align-items: center;
-      padding: 6px 12px; border-radius: 999px; font-size: 13px;
-      background: rgba(56, 189, 248, 0.12); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 10px; border-radius: 999px; font-size: 12px;
+      background: rgba(103, 213, 245, 0.09); color: #a9eaff; border: 1px solid rgba(103, 213, 245, 0.25);
     }
-    .license-banner {
-      margin-top: 24px; padding: 12px 16px; border-radius: 12px;
-      border: 1px solid rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.1);
-      color: #bbf7d0; font-size: 14px; font-weight: 600;
-    }
-    h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
-    .lead { color: var(--muted); font-size: 1.05rem; max-width: 58ch; margin: 0 0 24px; }
-    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .trust-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 22px; color: var(--muted); font-size: 13px; }
-
-    /* Preview Card */
+    h1 { max-width: 15ch; font-size: clamp(2.15rem, 4.3vw, 3.35rem); line-height: 1.08; margin: 15px 0 12px; letter-spacing: -0.035em; }
+    .lead { color: var(--muted); font-size: 1rem; max-width: 58ch; margin: 0 0 20px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hero-cta .btn-primary { display: inline-flex; align-items: center; justify-content: center; }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; color: var(--muted); font-size: 12px; }
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px;
+      min-width: 0; background: linear-gradient(160deg, rgba(23, 38, 59, 0.94), var(--surface));
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 19px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
     }
-    .preview-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .dots { display: flex; gap: 6px; }
-    .dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148, 163, 184, 0.35); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .preview-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .dots { display: flex; gap: 5px; }
+    .dots span { width: 8px; height: 8px; border-radius: 50%; background: #61728a; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; }
-    .tag-ok { color: #86efac; background: rgba(34, 197, 94, 0.14); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
-    .tag-warn { color: #fde68a; background: rgba(245, 158, 11, 0.16); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
-
-    /* Sections */
-    section { padding: 36px 0; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
-    .workspace { margin-top: 6px; }
-    .workspace-intro { margin-bottom: 16px !important; }
-    .workspace-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
-    .workspace-controls input { flex: 1 1 260px; min-width: 0; }
-    .workspace-status { min-height: 22px; color: var(--muted); font-size: 13px; margin: 8px 0 14px !important; }
+    .tag-ok { color: #9ef0ca; background: rgba(85, 214, 161, 0.12); padding: 2px 7px; border-radius: 999px; font-size: 10px; white-space: nowrap; }
+    .tag-warn { color: #ffda92; background: rgba(243, 191, 105, 0.12); padding: 2px 7px; border-radius: 999px; font-size: 10px; white-space: nowrap; }
+    section { padding: 22px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 13px; }
+    .card h3 { margin: 0 0 7px; font-size: 1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .workspace { margin-top: 0; padding: 22px; }
+    .workspace h2 { font-size: 1.3rem !important; letter-spacing: -0.02em; }
+    .workspace-intro { margin-bottom: 17px !important; color: var(--muted); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(240px, 0.74fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+    .workspace-input, .workspace-output { min-width: 0; padding: 15px; border-radius: 11px; border: 1px solid var(--border); background: rgba(7, 16, 29, 0.34); }
+    .workspace-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; }
+    .workspace-kicker span { color: var(--accent); }
+    .workspace-controls { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; }
+    .workspace-controls .field { margin: 0; }
+    .workspace-controls input { width: 100%; min-width: 0; margin-top: 4px; font-size: 12px; }
+    .workspace-controls button { width: 100%; }
+    .workspace-status { min-height: 40px; color: var(--muted); font-size: 12px; margin: 12px 0 8px !important; }
     .workspace-status.error { color: #fecaca; }
-    .card .workspace-upgrade { margin: 8px 0 14px !important; color: var(--muted); font-size: 12px; }
-    .card .workspace-upgrade a { color: #bae6fd; text-decoration: underline; text-underline-offset: 2px; }
-    .workspace-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; color: var(--muted); font-size: 13px; }
-    .table-swipe-hint { margin: 0 0 6px !important; color: var(--muted); font-size: 12px; }
-    .table-scroll { overflow-x: auto; }
+    .card .workspace-upgrade { margin: 8px 0 0 !important; color: var(--muted); font-size: 11px; }
+    .card .workspace-upgrade a { color: #a9eaff; text-decoration: underline; text-underline-offset: 2px; }
+    .workspace-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 9px; color: var(--muted); font-size: 12px; }
+    .schema-preview { margin: 0 0 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; background: rgba(17, 28, 46, 0.6); }
+    .schema-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11px; }
+    .schema-heading span { color: var(--muted); }
+    .schema-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .schema-chip { border: 1px solid var(--border); border-radius: 6px; padding: 3px 7px; color: #c8d6e8; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .table-swipe-hint { margin: 0 0 5px !important; color: var(--muted); font-size: 11px; }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
     .table-scroll table { min-width: 620px; }
-    .workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-bottom: 10px; }
-    .locked-export { color: var(--muted); font-size: 12px; }
+    .table-scroll th { background: rgba(23, 38, 59, 0.76); position: sticky; top: 0; }
+    .table-scroll td, .table-scroll th { padding: 8px 9px; }
+    .table-scroll tbody tr:last-child td { border-bottom: 0; }
+    .workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 10px; padding-bottom: 2px; }
+    .workspace-actions button { padding: 8px 10px; font-size: 12px; }
+    .locked-export { color: var(--muted); font-size: 11px; }
+    .format-strip { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin: 8px 0; }
+    .format-item { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 11px; background: rgba(17, 28, 46, 0.66); }
+    .format-item strong { display: block; font-size: 12px; margin-bottom: 3px; }
+    .format-item span { display: block; color: var(--muted); font-size: 11px; }
+    .section-heading { margin: 0 0 13px; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .pricing-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+    .pricing-box .card { padding: 20px; }
+    .pricing-box .card:last-child { border-color: rgba(103, 213, 245, 0.42); }
+    .price { font-size: 2.1rem; font-weight: 800; margin: 8px 0; letter-spacing: -0.04em; }
+    .price span { font-size: 0.9rem; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+    ul.list { list-style: none; padding: 0; margin: 13px 0 17px; display: grid; gap: 7px; color: var(--muted); font-size: 0.88rem; }
     .checkout-note { display: block; max-width: 360px; margin-top: 9px; color: var(--muted); font-size: 11px; line-height: 1.45; }
-
-    /* Pricing */
-    .pricing-box {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 18px; margin-top: 16px;
-    }
-    .price { font-size: 2.3rem; font-weight: 800; margin: 10px 0; }
-    .price span { font-size: 0.95rem; color: var(--muted); font-weight: 500; }
-    ul.list { list-style: none; padding: 0; margin: 14px 0 20px; display: grid; gap: 8px; color: var(--muted); font-size: 0.93rem; }
-
-    /* Modal */
-    dialog {
-      width: min(540px, calc(100% - 24px));
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface); color: var(--text); padding: 22px;
-    }
-    dialog::backdrop { background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
-    input {
-      background: var(--bg); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px;
-    }
-    .pay-box {
-      background: var(--bg); border: 1px dashed rgba(56, 189, 248, 0.45);
-      border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 13px;
-    }
-    .pay-box img { display: block; width: min(100%, 300px); height: auto; margin: 12px auto; border-radius: 8px; }
+    dialog { width: min(540px, calc(100% - 24px)); max-height: min(90vh, 850px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 20px; }
+    dialog::backdrop { background: rgba(2, 6, 23, 0.76); backdrop-filter: blur(4px); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .modal-head strong { min-width: 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+    input { background: #091321; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; font-size: 14px; }
+    .pay-box { background: #091321; border: 1px solid var(--border); border-radius: 11px; padding: 13px; margin-bottom: 14px; font-size: 13px; }
+    .pay-box img { display: block; width: min(100%, 280px); height: auto; margin: 12px auto; border-radius: 8px; }
     .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .copy-row strong { font-size: 1.05rem; letter-spacing: 0.04em; }
-    .msg { font-size: 13px; margin-top: 10px; color: #bae6fd; min-height: 18px; }
+    .copy-row strong { font-size: 1rem; letter-spacing: 0.035em; overflow-wrap: anywhere; }
+    .msg { font-size: 12px; margin-top: 10px; color: #a9eaff; min-height: 18px; overflow-wrap: anywhere; }
     .msg a { text-decoration: underline; }
-    .msg.error {
-      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
-      border: 1px solid rgba(248, 113, 113, 0.55); border-radius: 10px;
-      background: rgba(127, 29, 29, 0.22); color: #fecaca;
-    }
+    .msg.error { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid rgba(248, 113, 113, 0.55); border-radius: 10px; background: rgba(127, 29, 29, 0.22); color: #fecaca; }
     .error-icon { font-size: 18px; line-height: 1.3; }
     .error-content { display: grid; gap: 4px; }
-    .error-content a { color: #fecaca; text-decoration: underline; }
-    .license-success {
-      display: grid; justify-items: center; gap: 8px; padding: 20px 12px;
-      text-align: center; color: #bbf7d0;
-    }
+    .error-content a { color: #fecaca; text-decoration: underline; overflow-wrap: anywhere; }
+    .license-success { display: grid; justify-items: center; gap: 8px; padding: 20px 12px; text-align: center; color: #a5f3cf; }
     .license-success[hidden] { display: none; }
     .license-success-icon { font-size: 30px; }
     .license-success strong { font-size: 1.15rem; }
     .license-success code { color: var(--text); }
     .license-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
     .license-actions button { flex: 1; }
-
-    footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px; color: var(--muted); font-size: 13px; }
+    footer { border-top: 1px solid var(--border); padding: 22px 0; margin-top: 22px; color: var(--muted); font-size: 12px; }
     [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
     [dir="rtl"] .brand { letter-spacing: 0; }
+    [dir="rtl"] .schema-chip { font-family: var(--app-font, ui-sans-serif), system-ui, sans-serif; }
     .export-loading { opacity: 0.7; cursor: progress; }
+    .timer { color: var(--muted); font-size: 11px; }
 
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr 0.9fr; gap: 20px; }
+      .workspace-grid { grid-template-columns: minmax(210px, 0.75fr) minmax(0, 1.4fr); }
     }
-    @media (max-width: 600px) {
-      .nav { height: auto; min-height: 68px; flex-wrap: wrap; padding: 10px 0; gap: 8px; }
-      .nav-actions { width: 100%; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-      .nav-actions button { padding: 9px 10px; font-size: 12px; }
+    @media (max-width: 720px) {
+      .container { padding: 0 17px; }
+      .nav { min-height: 62px; flex-wrap: wrap; padding: 9px 0; gap: 8px; }
+      .nav-actions { justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+      .nav-actions button { padding: 8px 10px; font-size: 12px; }
+      .hero { grid-template-columns: 1fr; padding: 30px 0 14px; gap: 20px; }
+      .hero > .card { max-width: 580px; width: 100%; }
+      .workspace-grid { grid-template-columns: 1fr; }
+      .format-strip { grid-template-columns: 1fr 1fr; }
+      .format-item:first-child { grid-column: 1 / -1; }
+      section { padding: 16px 0; }
+    }
+    @media (max-width: 430px) {
+      .container { padding: 0 13px; }
+      .nav { align-items: flex-start; }
+      .nav-actions { width: 100%; justify-content: flex-start; }
+      .nav-actions button { padding: 8px 9px; }
+      .status-strip { align-items: flex-start; flex-direction: column; margin-top: 15px; padding: 9px 10px; }
+      .hero { padding-top: 24px; }
+      h1 { max-width: 16ch; font-size: clamp(2rem, 9.2vw, 2.55rem); }
+      .lead { font-size: 0.94rem; }
+      .trust-row { gap: 6px 12px; }
+      .card { padding: 15px; }
+      .workspace { padding: 14px; }
+      .workspace-input, .workspace-output { padding: 11px; }
+      .workspace-actions button { flex: 1 1 calc(50% - 7px); }
+      .pricing-box { grid-template-columns: 1fr; }
+      .format-strip { gap: 7px; }
+      .format-item { padding: 10px; }
+      .license-actions { flex-direction: column; }
+      .copy-row { align-items: flex-start; }
+      footer .container { display: grid !important; }
     }
   </style>
 </head>
@@ -199,7 +232,6 @@
         <button class="btn-ghost language-toggle" id="languageToggle" type="button" aria-label="Switch language">
           <span id="languageEnglish" aria-current="true">EN</span> | <span id="languageArabic" aria-current="false">عربي</span>
         </button>
-        <span id="planBadge" class="badge">Trial: 15 pages / 25 rows</span>
         <button class="btn-ghost" id="openLicenseBtn" type="button">Activate Key</button>
         <button class="btn-gold" id="openBuyBtn" type="button">Buy Lifetime — $39</button>
       </div>
@@ -207,19 +239,24 @@
   </header>
 
   <main class="container">
-    <div id="licenseBanner" class="license-banner" role="status" hidden>
-      Lifetime License Active — Unlimited local exports unlocked
+    <div class="status-strip">
+      <div><span class="status-dot" aria-hidden="true"></span><span id="localStatusLabel">Private by default · Files stay in this browser</span></div>
+      <div>
+        <span id="planBadge" class="badge">Trial: 15 pages / 25 rows</span>
+        <span id="licenseBanner" class="license-banner" role="status" hidden>
+          Lifetime License Active — Unlimited local exports unlocked
+        </span>
+      </div>
     </div>
     <section class="hero">
       <div>
         <span class="pill">Local-First • Zero Server Upload • One-Time License</span>
         <h1>Turn legacy catalogs & PDFs into clean SQLite & JSON.</h1>
         <p class="lead" id="heroSubtitle">
-          Map fields once on a sample page, audit low-confidence rows with source coordinates,
-          and export a single <code>.sqlite</code> file—100% inside your browser.
+          Convert catalog files into clean, audit-ready data. Preview rows and export locally—your files never leave this browser.
         </p>
         <div class="hero-cta">
-          <a class="btn-ghost" href="#pricing" style="padding:11px 16px;border-radius:11px;">Compare Trial vs Lifetime</a>
+          <a class="btn-primary" href="#workspace">Try sample locally</a>
         </div>
         <div class="trust-row">
           <span>✓ No recurring subscription</span>
@@ -266,43 +303,71 @@
       </div>
     </section>
 
-    <section aria-labelledby="workspaceTitle">
+    <section id="workspace" aria-labelledby="workspaceTitle">
       <div class="card workspace">
         <h2 id="workspaceTitle" style="margin:0 0 8px;font-size:1.35rem;">Try CatalogDB Locally (Zero Uploads)</h2>
         <p class="workspace-intro" id="workspaceIntro">Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.</p>
-        <div class="workspace-controls">
-          <label class="field" for="catalogFile" style="flex:1 1 260px;margin:0;">
-            <span id="chooseFileLabel">Choose a PDF, CSV, TXT, JSON, or Excel catalog</span>
-            <input id="catalogFile" type="file" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,text/plain,application/json" />
-          </label>
-          <button class="btn-ghost" id="loadSampleBtn" type="button">Load Sample Catalog</button>
+        <div class="workspace-grid">
+          <div class="workspace-input">
+            <p class="workspace-kicker"><span>01</span><strong id="sourceTitle">Choose a source</strong></p>
+            <div class="workspace-controls">
+              <label class="field" for="catalogFile">
+                <span id="chooseFileLabel">Choose a PDF, CSV, TXT, JSON, or Excel catalog</span>
+                <input id="catalogFile" type="file" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,text/plain,application/json" />
+              </label>
+              <button class="btn-ghost" id="loadSampleBtn" type="button">Load Sample Catalog</button>
+            </div>
+            <p id="workspaceStatus" class="workspace-status" role="status" aria-live="polite">Load the 30-row sample catalog or choose a local file to get started.</p>
+            <p id="workspaceUpgradeNotice" class="workspace-upgrade"><span id="upgradeIntro">Trial includes up to 25 rows.</span> <a href="#pricing" id="upgradeLink">Buy Lifetime — $39</a> <span id="upgradeOutro">to unlock all rows and exports.</span></p>
+          </div>
+          <div class="workspace-output">
+            <p class="workspace-kicker"><span>02</span><strong id="previewTitle">Preview output</strong></p>
+            <div class="workspace-meta">
+              <span id="rowCount">No catalog loaded</span>
+              <span id="rowLimit">Trial preview: up to 25 rows</span>
+            </div>
+            <div class="schema-preview" id="schemaPreview" aria-label="Output columns">
+              <div class="schema-heading"><strong id="schemaTitle">Output columns</strong><span id="schemaCount">6 fields</span></div>
+              <div class="schema-chips">
+                <span class="schema-chip" id="schemaSku">SKU · text</span>
+                <span class="schema-chip" id="schemaName">Name · text</span>
+                <span class="schema-chip" id="schemaCategory">Category · text</span>
+                <span class="schema-chip" id="schemaPrice">Price · number</span>
+                <span class="schema-chip" id="schemaPage">Page · integer</span>
+                <span class="schema-chip" id="schemaConfidence">Confidence · decimal</span>
+              </div>
+            </div>
+            <p class="table-swipe-hint" id="tableSwipeHint">Swipe horizontally to view all columns / اسحب أفقيًا لعرض جميع الأعمدة</p>
+            <div class="table-scroll">
+              <table aria-label="Extracted catalog rows">
+                <thead>
+                  <tr><th>SKU</th><th>Product Name</th><th>Category</th><th>Price</th><th>Page</th><th>Confidence</th></tr>
+                </thead>
+                <tbody id="catalogRows">
+                  <tr><td colspan="6" style="color:var(--muted);text-align:center;">Your extracted rows will appear here.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="workspace-actions">
+              <button class="btn-primary" id="exportJsonBtn" type="button" disabled>Download JSON</button>
+              <button class="btn-ghost" id="exportCsvBtn" type="button" disabled>Download CSV</button>
+              <button class="btn-ghost" id="exportExcelBtn" type="button" disabled>Download Excel (.xlsx)</button>
+              <button class="btn-ghost" id="exportSqlBtn" type="button" disabled hidden>Download SQLite SQL</button>
+              <button class="btn-ghost" id="exportPdfBtn" type="button" disabled>Download PDF</button>
+              <span id="lockedExport" class="locked-export" hidden></span>
+              <button class="btn-gold" id="workspaceBuyBtn" type="button" hidden>Buy Lifetime — $39</button>
+            </div>
+          </div>
         </div>
-        <p id="workspaceStatus" class="workspace-status" role="status" aria-live="polite">Load the 30-row sample catalog or choose a local file to get started.</p>
-        <p id="workspaceUpgradeNotice" class="workspace-upgrade"><span id="upgradeIntro">Trial includes up to 25 rows.</span> <a href="#pricing" id="upgradeLink">Buy Lifetime — $39</a> <span id="upgradeOutro">to unlock all rows and exports.</span></p>
-        <div class="workspace-meta">
-          <span id="rowCount">No catalog loaded</span>
-          <span id="rowLimit">Trial preview: up to 25 rows</span>
-        </div>
-        <p class="table-swipe-hint" id="tableSwipeHint">Swipe horizontally to view all columns / اسحب أفقيًا لعرض جميع الأعمدة</p>
-        <div class="table-scroll">
-          <table aria-label="Extracted catalog rows">
-            <thead>
-              <tr><th>SKU</th><th>Product Name</th><th>Category</th><th>Price</th><th>Page</th><th>Confidence</th></tr>
-            </thead>
-            <tbody id="catalogRows">
-              <tr><td colspan="6" style="color:var(--muted);text-align:center;">Your extracted rows will appear here.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="workspace-actions">
-          <button class="btn-primary" id="exportJsonBtn" type="button" disabled>Download JSON</button>
-          <button class="btn-ghost" id="exportCsvBtn" type="button" disabled>Download CSV</button>
-          <button class="btn-ghost" id="exportExcelBtn" type="button" disabled>Download Excel (.xlsx)</button>
-          <button class="btn-ghost" id="exportSqlBtn" type="button" disabled hidden>Download SQLite SQL</button>
-          <button class="btn-ghost" id="exportPdfBtn" type="button" disabled>Download PDF</button>
-          <span id="lockedExport" class="locked-export" hidden></span>
-          <button class="btn-gold" id="workspaceBuyBtn" type="button" hidden>Buy Lifetime — $39</button>
-        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="formatsTitle">
+      <h2 class="section-heading" id="formatsTitle">Supported formats & limits</h2>
+      <div class="format-strip">
+        <div class="format-item"><strong id="formatsLabel">PDF · CSV · TXT · JSON · XLS/XLSX</strong><span id="formatsDetail">Local parsing, no server upload</span></div>
+        <div class="format-item"><strong id="trialLimitLabel">Trial limits</strong><span id="trialLimitDetail">15 pages · 25 rows</span></div>
+        <div class="format-item"><strong id="fileLimitLabel">File size</strong><span id="fileLimitDetail">Up to 15 MB per file</span></div>
       </div>
     </section>
 
@@ -322,6 +387,7 @@
     </section>
 
     <section id="pricing">
+      <h2 class="section-heading" id="pricingTitle">Simple license options</h2>
       <div class="pricing-box">
         <div class="card">
           <h3>Trial (Browser)</h3>
@@ -449,8 +515,27 @@
       "Buy Lifetime — $39": "اشترِ الترخيص مدى الحياة — 39$",
       "Local-First • Zero Server Upload • One-Time License": "يعمل محليًا • دون رفع إلى الخادم • ترخيص لمرة واحدة",
       "Turn legacy catalogs & PDFs into clean SQLite & JSON.": "حوّل الكتالوجات وملفات PDF القديمة إلى SQLite وJSON منظّمين.",
-      "Map fields once on a sample page, audit low-confidence rows with source coordinates, and export a single .sqlite file—100% inside your browser.": "حدّد الحقول مرة واحدة من صفحة نموذجية، وراجع الصفوف منخفضة الثقة مع إحداثيات المصدر، ثم صدّر ملف ‎.sqlite واحدًا — بالكامل داخل متصفحك.",
-      "Compare Trial vs Lifetime": "قارن بين التجريبي ومدى الحياة",
+      "Convert catalog files into clean, audit-ready data. Preview rows and export locally—your files never leave this browser.": "حوّل ملفات الكتالوج إلى بيانات منظّمة وجاهزة للتدقيق. عاين الصفوف وصدّرها محليًا — ملفاتك لا تغادر هذا المتصفح.",
+      "Try sample locally": "جرّب عينة محليًا",
+      "Private by default · Files stay in this browser": "خصوصية افتراضية · تبقى الملفات في هذا المتصفح",
+      "Choose a source": "اختر مصدرًا",
+      "Preview output": "معاينة النتائج",
+      "Output columns": "أعمدة الإخراج",
+      "6 fields": "6 حقول",
+      "SKU · text": "رمز المنتج · نص",
+      "Name · text": "الاسم · نص",
+      "Category · text": "الفئة · نص",
+      "Price · number": "السعر · رقم",
+      "Page · integer": "الصفحة · عدد صحيح",
+      "Confidence · decimal": "الثقة · عشري",
+      "Supported formats & limits": "الصيغ والحدود المدعومة",
+      "PDF · CSV · TXT · JSON · XLS/XLSX": "PDF · CSV · TXT · JSON · XLS/XLSX",
+      "Local parsing, no server upload": "تحليل محلي دون رفع إلى الخادم",
+      "Trial limits": "حدود التجربة",
+      "15 pages · 25 rows": "15 صفحة · 25 صفًا",
+      "File size": "حجم الملف",
+      "Up to 15 MB per file": "حتى 15 ميغابايت لكل ملف",
+      "Simple license options": "خيارات ترخيص واضحة",
       "Try CatalogDB Locally (Zero Uploads)": "جرّب CatalogDB محليًا (دون رفع ملفات)",
       "Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.": "اختبر ملف كتالوج أو حمّل عينة. تُعالج الملفات في هذا المتصفح فقط ولا يتم رفعها.",
       "Load Sample Catalog": "تحميل كتالوج تجريبي",
@@ -595,8 +680,28 @@
         ["#licenseBanner", "Lifetime License Active — Unlimited local exports unlocked"],
         [".pill", "Local-First • Zero Server Upload • One-Time License"],
         [".hero h1", "Turn legacy catalogs & PDFs into clean SQLite & JSON."],
-        ["#heroSubtitle", "Map fields once on a sample page, audit low-confidence rows with source coordinates, and export a single .sqlite file—100% inside your browser."],
-        [".hero-cta a", "Compare Trial vs Lifetime"],
+        ["#heroSubtitle", "Convert catalog files into clean, audit-ready data. Preview rows and export locally—your files never leave this browser."],
+        [".hero-cta a", "Try sample locally"],
+        ["#localStatusLabel", "Private by default · Files stay in this browser"],
+        ["#sourceTitle", "Choose a source"],
+        ["#previewTitle", "Preview output"],
+        ["#schemaPreview", "Output columns"],
+        ["#schemaTitle", "Output columns"],
+        ["#schemaCount", "6 fields"],
+        ["#schemaSku", "SKU · text"],
+        ["#schemaName", "Name · text"],
+        ["#schemaCategory", "Category · text"],
+        ["#schemaPrice", "Price · number"],
+        ["#schemaPage", "Page · integer"],
+        ["#schemaConfidence", "Confidence · decimal"],
+        ["#formatsTitle", "Supported formats & limits"],
+        ["#formatsLabel", "PDF · CSV · TXT · JSON · XLS/XLSX"],
+        ["#formatsDetail", "Local parsing, no server upload"],
+        ["#trialLimitLabel", "Trial limits"],
+        ["#trialLimitDetail", "15 pages · 25 rows"],
+        ["#fileLimitLabel", "File size"],
+        ["#fileLimitDetail", "Up to 15 MB per file"],
+        ["#pricingTitle", "Simple license options"],
         ["#workspaceTitle", "Try CatalogDB Locally (Zero Uploads)"],
         ["#workspaceIntro", "Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded."],
         ["#chooseFileLabel", "Choose a PDF, CSV, TXT, JSON, or Excel catalog"],
@@ -672,7 +777,7 @@
       for (const [selector, english] of texts) {
         const element = document.querySelector(selector);
         if (element) {
-          if (selector === ".table-scroll table") element.setAttribute("aria-label", t(english));
+          if (selector === ".table-scroll table" || selector === "#schemaPreview") element.setAttribute("aria-label", t(english));
           else if (selector === ".pay-box img") element.alt = t(english);
           else if (selector === "footer .container > span:last-child") {
             const supportLink = element.querySelector("a");
