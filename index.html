@@ -374,7 +374,7 @@
     </div>
 
     <div class="pay-box">
-      <div>Scan this Binance Pay QR code to pay <strong>39 USDT</strong>.</div>
+      <div><span id="scanQrPrompt">Scan this Binance Pay QR code to pay</span> <strong>39 USDT</strong>.</div>
       <img
         src="./binance-qr.png"
         alt="Binance Pay QR code for 39 USDT"
@@ -383,7 +383,7 @@
       <p id="qrFallback" hidden>Binance Pay QR code unavailable. Please contact redmaster395@gmail.com.</p>
       <p class="timer">The request link/QR is valid for approximately 30 days from creation.</p>
       <div class="copy-row">
-        <span>Bill reference: <strong id="billReference">474532023827210240</strong></span>
+        <span><span id="billReferenceLabel">Bill reference:</span> <strong id="billReference">474532023827210240</strong></span>
         <button class="btn-ghost" id="copyReferenceBtn" type="button">Copy Reference</button>
       </div>
     </div>
@@ -412,7 +412,7 @@
     <div id="licenseSuccess" class="license-success" role="status" hidden>
       <span class="license-success-icon" aria-hidden="true">✓</span>
       <strong>Lifetime License Active</strong>
-      <span>Key: <code id="maskedKeyPreview">CATDB-••••-XXXX</code></span>
+      <span><span id="licenseKeyLabel">Key:</span> <code id="maskedKeyPreview">CATDB-••••-XXXX</code></span>
     </div>
     <div class="license-actions">
       <button class="btn-ghost" id="clearLicenseBtn" type="button">Clear / Switch Key</button>
@@ -433,12 +433,14 @@
     const catalogRows = document.getElementById("catalogRows");
     const workspaceStatus = document.getElementById("workspaceStatus");
     let extractedRows = [];
+    let sampleCatalogLoaded = false;
     let workspaceBusy = false;
     const trialRowLimit = 25;
     const maxFileSize = 15 * 1024 * 1024;
     const maxPdfPages = 50;
     const libraryPromises = new Map();
     const copy = {
+      "CatalogDB — Local PDF/Archive to SQLite & JSON Studio": "CatalogDB — أداة محلية لتحويل PDF والأرشيف إلى SQLite وJSON",
       "Trial: 15 pages / 25 rows": "تجريبي: 15 صفحة / 25 صفًا",
       "Lifetime Active": "ترخيص مدى الحياة نشط",
       "Lifetime License Active — Unlimited local exports unlocked": "ترخيص مدى الحياة نشط — تم إتاحة التصدير المحلي بلا حدود",
@@ -451,13 +453,11 @@
       "Compare Trial vs Lifetime": "قارن بين التجريبي ومدى الحياة",
       "Try CatalogDB Locally (Zero Uploads)": "جرّب CatalogDB محليًا (دون رفع ملفات)",
       "Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.": "اختبر ملف كتالوج أو حمّل عينة. تُعالج الملفات في هذا المتصفح فقط ولا يتم رفعها.",
-      "Choose a PDF, CSV, TXT, JSON, or Excel catalog": "اختر كتالوج PDF أو CSV أو TXT أو JSON أو Excel",
       "Load Sample Catalog": "تحميل كتالوج تجريبي",
       "Load the 30-row sample catalog or choose a local file to get started.": "حمّل عينة الكتالوج ذات 30 صفًا أو اختر ملفًا محليًا للبدء.",
       "Trial includes up to 25 rows.": "تتيح الخطة التجريبية تصدير ما يصل إلى 25 صفًا.",
       "to unlock all rows and exports.": "لفتح جميع الصفوف وعمليات التصدير.",
       "Swipe horizontally to view all columns": "اسحب أفقيًا لعرض جميع الأعمدة",
-      "Download JSON": "تنزيل JSON",
       "Download CSV": "تنزيل CSV",
       "Download Excel (.xlsx)": "تنزيل Excel (.xlsx)",
       "Download SQLite SQL": "تنزيل SQLite SQL",
@@ -465,10 +465,7 @@
       "No catalog loaded": "لم يتم تحميل كتالوج",
       "Trial: all rows and exports unlocked": "تجريبي: جميع الصفوف والتصديرات متاحة",
       "Lifetime: all rows and exports unlocked": "مدى الحياة: جميع الصفوف والتصديرات متاحة",
-      "No data to export yet. Load the sample or upload a file first. / لا توجد بيانات للتصدير بعد. حمّل العينة أو ارفع ملفًا أولًا.": "لا توجد بيانات للتصدير بعد. حمّل العينة أو اختر ملفًا أولًا.",
-      "Export library is still loading. Please try again in a second. / مكتبة التصدير ما زالت قيد التحميل. حاول مرة أخرى بعد ثانية.": "مكتبة التصدير قيد التحميل. يُرجى المحاولة بعد لحظات.",
       "Loaded 30 sample products. All processing and exports stay on this device.": "تم تحميل 30 منتجًا تجريبيًا. تتم جميع المعالجة والتصديرات على هذا الجهاز.",
-      "Could not generate the download.": "تعذّر إنشاء الملف للتنزيل.",
       "Could not process this file.": "تعذّرت معالجة هذا الملف.",
       "No product rows found. Expected SKU, product name, and price columns.": "لم يتم العثور على صفوف منتجات. يلزم وجود أعمدة SKU واسم المنتج والسعر.",
       "No catalog rows found. Include a header row and at least one product.": "لم يتم العثور على صفوف كتالوج. أضف صف عناوين ومنتجًا واحدًا على الأقل.",
@@ -483,9 +480,6 @@
       "Clear / Switch Key": "مسح / تغيير المفتاح",
       "Continue to CatalogDB": "متابعة إلى CatalogDB",
       "Bill reference copied.": "تم نسخ مرجع الفاتورة.",
-      "Could not access the clipboard. Please copy the bill reference manually.": "تعذّر الوصول إلى الحافظة. يُرجى نسخ مرجع الفاتورة يدويًا.",
-      "Please enter a valid delivery email.": "يُرجى إدخال بريد إلكتروني صالح للتسليم.",
-      "Please enter your Binance Order or Bill ID.": "يُرجى إدخال رقم طلب Binance أو رقم الفاتورة.",
       "Trial (Browser)": "تجريبي (المتصفح)",
       "Lifetime License": "ترخيص مدى الحياة",
       "SKU": "رمز المنتج",
@@ -493,7 +487,80 @@
       "Category": "الفئة",
       "Price": "السعر",
       "Page": "الصفحة",
-      "Confidence": "الثقة"
+      "Confidence": "الثقة",
+      "catalog_export.sqlite": "تصدير_الكتالوج.sqlite",
+      "p. 12": "ص. 12",
+      "p. 47": "ص. 47",
+      "p. 88": "ص. 88",
+      "Clean": "سليم",
+      "OCR Review": "مراجعة OCR",
+      "Audit": "التدقيق",
+      "Extracted catalog rows": "صفوف الكتالوج المستخرجة",
+      "Your extracted rows will appear here.": "ستظهر الصفوف المستخرجة هنا.",
+      "Trial preview: up to 25 rows": "معاينة تجريبية: حتى 25 صفًا",
+      "Trial preview and JSON export: up to 25 rows": "معاينة تجريبية وتصدير JSON: حتى 25 صفًا",
+      "Zero Server Upload": "دون رفع إلى الخادم",
+      "Confidential price lists, archives, and scans stay in memory and IndexedDB. Built for privacy-first teams.": "تبقى قوائم الأسعار والأرشيفات والملفات الممسوحة ضوئيًا في الذاكرة وIndexedDB. مصمم للفرق التي تضع الخصوصية أولًا.",
+      "Audit-Ready SQLite": "SQLite جاهز للتدقيق",
+      "Exports normalized records, record_fields, and warnings linked to page numbers.": "يصدّر سجلات وحقولًا وتحذيرات منظّمة ومرتبطة بأرقام الصفحات.",
+      "Crypto-Native Checkout": "دفع بالعملات الرقمية",
+      "Pay once in USDT using the Binance Pay QR code, then submit your order reference.": "ادفع مرة واحدة بعملة USDT باستخدام رمز Binance Pay، ثم أرسل مرجع طلبك.",
+      "/ test": "/ للاختبار",
+      "• Up to 15 pages per session": "• حتى 15 صفحة في كل جلسة",
+      "• Export up to 25 rows (trial flag)": "• تصدير حتى 25 صفًا (نسخة تجريبية)",
+      "• 1 saved extraction schema": "• مخطط استخراج محفوظ واحد",
+      "Already bought? Activate": "هل اشتريت الترخيص؟ فعّله",
+      "/ one-time USDT": "/ دفعة واحدة بعملة USDT",
+      "• Unlimited pages & SQLite/JSON exports": "• صفحات وتصديرات SQLite وJSON بلا حدود",
+      "• Unlimited schemas + JSON import/export": "• مخططات واستيراد وتصدير JSON بلا حدود",
+      "• Up to 3 devices with offline grace": "• حتى 3 أجهزة مع فترة سماح دون اتصال",
+      "Pay 39 USDT via Binance Pay (0 fee) → Send Order ID to @CatalogDB_Support → Receive your CATDB key.": "ادفع 39 USDT عبر Binance Pay (دون رسوم) ← أرسل رقم الطلب إلى @CatalogDB_Support ← استلم مفتاح CATDB.",
+      "CatalogDB — Digital software license. No financial or investment advice.": "CatalogDB — ترخيص برنامج رقمي. لا نقدم نصائح مالية أو استثمارية.",
+      "Support:": "الدعم:",
+      "Telegram: @CatalogDB_Support": "تيليغرام: @CatalogDB_Support",
+      "Checkout — Lifetime License ($39 USDT)": "الدفع — ترخيص مدى الحياة (39 USDT)",
+      "Delivery Email (Optional — Backup Key Copy)": "بريد التسليم (اختياري — نسخة احتياطية من المفتاح)",
+      "Optional. Used only to send a backup copy of your CATDB license key.": "اختياري. يُستخدم فقط لإرسال نسخة احتياطية من مفتاح CATDB.",
+      "Scan this Binance Pay QR code to pay": "امسح رمز Binance Pay هذا لدفع",
+      "Binance Pay QR code for 39 USDT": "رمز Binance Pay لدفع 39 USDT",
+      "Binance Pay QR code unavailable. Please contact redmaster395@gmail.com.": "رمز Binance Pay غير متاح. يُرجى التواصل عبر redmaster395@gmail.com.",
+      "The request link/QR is valid for approximately 30 days from creation.": "رابط الطلب والرمز صالحان لمدة 30 يومًا تقريبًا من تاريخ الإنشاء.",
+      "Bill reference:": "مرجع الفاتورة:",
+      "Binance Order / Bill ID": "رقم طلب Binance أو الفاتورة",
+      "Enter your Binance Order or Bill ID": "أدخل رقم طلب Binance أو الفاتورة",
+      "Submit Reference": "إرسال المرجع",
+      "Activate Lifetime License": "تفعيل ترخيص مدى الحياة",
+      "License Key": "مفتاح الترخيص",
+      "Activate Locally": "التفعيل محليًا",
+      "Key:": "المفتاح:",
+      "Processing locally in this browser.": "تتم المعالجة محليًا في هذا المتصفح.",
+      "Generating file locally...": "جارٍ إنشاء الملف محليًا...",
+      "The PDF is ready to print. Choose Save as PDF in the print dialog.": "ملف PDF جاهز للطباعة. اختر «حفظ كملف PDF» من نافذة الطباعة.",
+      "PDF export failed; opening the print view instead.": "تعذّر إنشاء PDF؛ سيتم فتح عرض الطباعة بدلًا منه.",
+      "Pop-up blocked. Allow pop-ups for this page, then try the PDF export again.": "تم حظر النافذة المنبثقة. اسمح بالنوافذ المنبثقة لهذه الصفحة ثم أعد تصدير PDF.",
+      "Download JSON": "تنزيل ملف JSON",
+      "Choose a PDF, CSV, TXT, JSON, or Excel catalog": "اختر كتالوجًا بصيغة PDF أو CSV أو TXT أو JSON أو Excel",
+      "No data to export yet. Load the sample or upload a file first. / لا توجد بيانات للتصدير بعد. حمّل العينة أو ارفع ملفًا أولًا.": "لا توجد بيانات للتصدير بعد. حمّل العينة أو اختر ملفًا أولًا.",
+      "Export library is still loading. Please try again in a second. / مكتبة التصدير ما زالت قيد التحميل. حاول مرة أخرى بعد ثانية.": "مكتبة التصدير قيد التحميل. يُرجى المحاولة بعد لحظات.",
+      "PDF export libraries could not be loaded.": "تعذّر تحميل مكتبات تصدير PDF.",
+      "Arabic PDF rendering library could not be loaded.": "تعذّر تحميل مكتبة إنشاء PDF العربي.",
+      "PDF table export plugin could not be loaded.": "تعذّر تحميل إضافة جداول PDF.",
+      "No data to export.": "لا توجد بيانات للتصدير.",
+      "Could not generate the download.": "تعذّر إنشاء الملف للتنزيل.",
+      "Could not generate a valid PDF.": "تعذّر إنشاء ملف PDF صالح.",
+      "Could not open the print view.": "تعذّر فتح عرض الطباعة.",
+      "Open email draft": "فتح مسودة البريد الإلكتروني",
+      "Send Order ID on Telegram": "إرسال رقم الطلب عبر تيليغرام",
+      "For faster manual verification, send your Binance Order ID or payment screenshot to @CatalogDB_Support.": "لإجراء تحقق يدوي أسرع، أرسل رقم طلب Binance أو صورة الدفع إلى @CatalogDB_Support.",
+      "Open this email draft and send it to submit your reference: ": "افتح مسودة البريد الإلكتروني وأرسلها لتقديم مرجعك: ",
+      "Send your order reference to support using this email draft.": "أرسل مرجع طلبك إلى الدعم باستخدام مسودة البريد الإلكتروني هذه.",
+      "The local PDF generator timed out.": "انتهت مهلة إنشاء PDF محليًا.",
+      "Could not access the clipboard. Please copy the bill reference manually.": "تعذّر الوصول إلى الحافظة. يُرجى نسخ مرجع الفاتورة يدويًا.",
+      "Please enter a valid delivery email.": "يُرجى إدخال بريد إلكتروني صالح للتسليم.",
+      "Please enter your Binance Order or Bill ID.": "يُرجى إدخال رقم طلب Binance أو رقم الفاتورة.",
+      "✓ No recurring subscription": "✓ دون اشتراك متكرر",
+      "✓ Instant license delivery": "✓ تسليم فوري للترخيص",
+      "✓ Source + warning tables included": "✓ يتضمن جداول المصدر والتحذيرات",
     };
     let language = (() => {
       try {
@@ -548,17 +615,83 @@
         ["#continueCatalogBtn", "Continue to CatalogDB"],
         ["#licenseSuccess strong", "Lifetime License Active"],
         [".pricing-box .card:first-child h3", "Trial (Browser)"],
-        [".pricing-box .card:nth-child(2) h3", "Lifetime License"]
+        [".pricing-box .card:nth-child(2) h3", "Lifetime License"],
+        ["title", "CatalogDB — Local PDF/Archive to SQLite & JSON Studio"],
+        [".preview-top > span", "catalog_export.sqlite"],
+        [".preview-top + table th:nth-child(1)", "SKU"],
+        [".preview-top + table th:nth-child(2)", "Page"],
+        [".preview-top + table th:nth-child(3)", "Confidence"],
+        [".preview-top + table th:nth-child(4)", "Audit"],
+        [".preview-top + table tbody tr:nth-child(1) .tag-ok", "Clean"],
+        [".preview-top + table tbody tr:nth-child(2) .tag-warn", "OCR Review"],
+        [".preview-top + table tbody tr:nth-child(3) .tag-ok", "Clean"],
+        [".preview-top + table tbody tr:nth-child(1) td:nth-child(2)", "p. 12"],
+        [".preview-top + table tbody tr:nth-child(2) td:nth-child(2)", "p. 47"],
+        [".preview-top + table tbody tr:nth-child(3) td:nth-child(2)", "p. 88"],
+        [".table-scroll table", "Extracted catalog rows"],
+        [".pricing-box .card:first-child .price span", "/ test"],
+        [".pricing-box .card:nth-child(2) .price span", "/ one-time USDT"],
+        [".grid-3 .card:nth-child(1) h3", "Zero Server Upload"],
+        [".grid-3 .card:nth-child(1) p", "Confidential price lists, archives, and scans stay in memory and IndexedDB. Built for privacy-first teams."],
+        [".grid-3 .card:nth-child(2) h3", "Audit-Ready SQLite"],
+        [".grid-3 .card:nth-child(2) p", "Exports normalized records, record_fields, and warnings linked to page numbers."],
+        [".grid-3 .card:nth-child(3) h3", "Crypto-Native Checkout"],
+        [".grid-3 .card:nth-child(3) p", "Pay once in USDT using the Binance Pay QR code, then submit your order reference."],
+        [".pricing-box .card:first-child .list li:nth-child(1)", "• Up to 15 pages per session"],
+        [".pricing-box .card:first-child .list li:nth-child(2)", "• Export up to 25 rows (trial flag)"],
+        [".pricing-box .card:first-child .list li:nth-child(3)", "• 1 saved extraction schema"],
+        [".pricing-box .card:first-child button", "Already bought? Activate"],
+        [".pricing-box .card:nth-child(2) button", "Buy Lifetime — $39"],
+        [".pricing-box .card:nth-child(2) .list li:nth-child(1)", "• Unlimited pages & SQLite/JSON exports"],
+        [".pricing-box .card:nth-child(2) .list li:nth-child(2)", "• Unlimited schemas + JSON import/export"],
+        [".pricing-box .card:nth-child(2) .list li:nth-child(3)", "• Up to 3 devices with offline grace"],
+        [".trust-row span:nth-child(1)", "✓ No recurring subscription"],
+        [".trust-row span:nth-child(2)", "✓ Instant license delivery"],
+        [".trust-row span:nth-child(3)", "✓ Source + warning tables included"],
+        [".checkout-note", "Pay 39 USDT via Binance Pay (0 fee) → Send Order ID to @CatalogDB_Support → Receive your CATDB key."],
+        ["footer .container > span:first-child", "CatalogDB — Digital software license. No financial or investment advice."],
+        ["footer .container > span:last-child", "Support:"],
+        ["#checkoutModal .modal-head strong", "Checkout — Lifetime License ($39 USDT)"],
+        ["label[for='buyerEmail']", "Delivery Email (Optional — Backup Key Copy)"],
+        ["#buyerEmail + small", "Optional. Used only to send a backup copy of your CATDB license key."],
+        ["#scanQrPrompt", "Scan this Binance Pay QR code to pay"],
+        [".pay-box img", "Binance Pay QR code for 39 USDT"],
+        ["#qrFallback", "Binance Pay QR code unavailable. Please contact redmaster395@gmail.com."],
+        [".timer", "The request link/QR is valid for approximately 30 days from creation."],
+        ["#billReferenceLabel", "Bill reference:"],
+        ["label[for='binanceOrderId']", "Binance Order / Bill ID"],
+        ["#submitReferenceBtn", "Submit Reference"],
+        ["#licenseModal .modal-head strong", "Activate Lifetime License"],
+        ["label[for='licenseInput']", "License Key"],
+        ["#saveLicenseBtn", "Activate Locally"],
+        ["#licenseKeyLabel", "Key:"],
+        ["#workspaceStatus", "Load the 30-row sample catalog or choose a local file to get started."],
+        ["#rowLimit", isLifetimeActive() ? "Lifetime: all rows and exports unlocked" : "Trial preview: up to 25 rows"],
+        [".table-scroll td[colspan='6']", "Your extracted rows will appear here."]
       ];
       for (const [selector, english] of texts) {
         const element = document.querySelector(selector);
-        if (element) element.textContent = t(english);
+        if (element) {
+          if (selector === ".table-scroll table") element.setAttribute("aria-label", t(english));
+          else if (selector === ".pay-box img") element.alt = t(english);
+          else if (selector === "footer .container > span:last-child") {
+            const supportLink = element.querySelector("a");
+            if (supportLink) supportLink.textContent = t("Telegram: @CatalogDB_Support");
+            element.firstChild.textContent = `${t("Support:")} `;
+          } else element.textContent = t(english);
+        }
       }
+      document.getElementById("languageToggle").setAttribute("aria-label", language === "ar" ? "تغيير اللغة" : "Switch language");
+      document.getElementById("buyerEmail").placeholder = language === "ar" ? "name@company.com" : "you@company.com";
+      document.getElementById("binanceOrderId").placeholder = t("Enter your Binance Order or Bill ID");
+      document.getElementById("licenseInput").placeholder = "CATDB-XXXX-XXXX-XXXX";
+      document.getElementById("exportJsonBtn").textContent = t("Download JSON");
       const workspaceHeaders = document.querySelectorAll(".table-scroll thead th");
       ["SKU", "Product Name", "Category", "Price", "Page", "Confidence"].forEach((label, index) => {
         if (workspaceHeaders[index]) workspaceHeaders[index].textContent = t(label);
       });
       workspaceStatus.textContent = localizedWorkspaceStatus();
+      if (sampleCatalogLoaded) extractedRows = sampleCatalogForLanguage();
       updateWorkspace();
     }
 
@@ -666,6 +799,44 @@
       sku, name, category, price, page: Math.floor(index / 5) + 1,
       confidence: Number((0.96 - (index % 5) * 0.035).toFixed(2))
     }));
+    const arabicSampleDetails = [
+      ["منظّم مكتب أكريليك", "إكسسوارات المكتب"],
+      ["حامل حاسوب محمول من الألومنيوم", "حوامل وتثبيت"],
+      ["صينية كابلات من الخيزران", "تنظيم الكابلات"],
+      ["مصباح مكتب نحاسي", "الإضاءة"],
+      ["صندوق تخزين قماشي", "التخزين"],
+      ["كوب أقلام سيراميكي", "إكسسوارات المكتب"],
+      ["قاعدة شاشة مدمجة", "حوامل وتثبيت"],
+      ["حصيرة مكتب من الفلين", "إكسسوارات المكتب"],
+      ["مجموعة دفاتر قطنية", "قرطاسية"],
+      ["مسند قدم مريح", "راحة العمل"],
+      ["منظّم أدراج من اللباد", "التخزين"],
+      ["قارورة ماء زجاجية", "أدوات الشرب"],
+      ["دفتر مشاريع بغلاف مقوّى", "قرطاسية"],
+      ["مصباح شاشة LED", "الإضاءة"],
+      ["مسند معصم للوحة مفاتيح من القيقب", "راحة العمل"],
+      ["حامل مستندات شبكي", "أدوات المكتب"],
+      ["ساعة حائط عصرية", "الديكور"],
+      ["حامل سماعات من خشب البلوط", "حوامل وتثبيت"],
+      ["دفتر من ورق معاد تدويره", "قرطاسية"],
+      ["موزّع USB-C نحيف", "إلكترونيات"],
+      ["مسطرة من الفولاذ المقاوم للصدأ", "أدوات المكتب"],
+      ["حافظة كابلات للسفر", "تنظيم الكابلات"],
+      ["حافظة بطاقات أعمال من خشب الجوز", "أدوات المكتب"],
+      ["قلم مكتب ثقيل", "الكتابة"],
+      ["قاعدة شحن لاسلكية", "إلكترونيات"],
+      ["حامل كتب قابل للتعديل", "حوامل وتثبيت"],
+      ["مجموعة أواني نباتات مكتبية", "الديكور"],
+      ["حامل جهاز لوحي قابل للطي", "حوامل وتثبيت"],
+      ["لوحة فأرة جلدية", "إكسسوارات المكتب"],
+      ["ماسح مستندات محمول", "إلكترونيات"]
+    ];
+
+    function sampleCatalogForLanguage() {
+      return language === "ar"
+        ? sampleCatalog.map((row, index) => ({ ...row, name: arabicSampleDetails[index][0], category: arabicSampleDetails[index][1] }))
+        : sampleCatalog;
+    }
 
     function isLifetimeActive() {
       return Boolean(localStorage.getItem("catalog_to_db_license_v1"));
@@ -948,9 +1119,24 @@
       }
     }
 
+    async function withTimeout(promise, milliseconds, message) {
+      let timeoutId;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error(message)), milliseconds);
+          })
+        ]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     document.getElementById("loadSampleBtn").onclick = () => {
       if (workspaceBusy) return;
-      extractedRows = sampleCatalog;
+      sampleCatalogLoaded = true;
+      extractedRows = sampleCatalogForLanguage();
       showWorkspaceStatus("Loaded 30 sample products. All processing and exports stay on this device.");
       updateWorkspace();
     };
@@ -990,6 +1176,7 @@
           page: row.page || index + 1,
           confidence: Number.isFinite(Number(row.confidence)) ? Number(row.confidence) : 0.9
         }));
+        sampleCatalogLoaded = false;
         const pageWarning = pdfResult?.truncated
           ? ` Only the first ${maxPdfPages} of ${pdfResult.pageCount} pages were processed to protect browser memory. / تمت معالجة أول ${maxPdfPages} صفحة فقط من أصل ${pdfResult.pageCount} لحماية ذاكرة المتصفح.`
           : "";
@@ -1026,10 +1213,16 @@
         await generator(rows);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not generate the download.";
-        showWorkspaceStatus(message.includes(" / ")
+        showWorkspaceStatus(message.includes(" / ") || copy[message]
           ? message
           : `${message} / تعذر إنشاء الملف. تحقق من البيانات وحاول مرة أخرى.`, true);
       } finally {
+        if (["Generating your export locally...", "Generating file locally..."].includes(workspaceStatusKey)) {
+          workspaceStatusKey = "";
+          workspaceStatusError = false;
+          workspaceStatus.textContent = "";
+          workspaceStatus.classList.remove("error");
+        }
         workspaceBusy = false;
         updateWorkspace();
       }
@@ -1165,13 +1358,18 @@
         documentPdf.setTextColor(71, 85, 105);
         documentPdf.text(`Page ${page} of ${pageCount}`, pageWidth - 12, pageHeight - 9, { align: "right" });
       }
-      downloadFile("catalogdb-export.pdf", documentPdf.output("arraybuffer"), "application/pdf");
+      const pdfBytes = documentPdf.output("arraybuffer");
+      if (!(pdfBytes instanceof ArrayBuffer) || pdfBytes.byteLength < 100 ||
+          new TextDecoder().decode(new Uint8Array(pdfBytes, 0, 5)) !== "%PDF-") {
+        throw new Error("Could not generate a valid PDF.");
+      }
+      downloadFile("catalogdb-export.pdf", pdfBytes, "application/pdf");
     }
 
-    async function exportArabicPdf(rows) {
-      const html2pdf = window.html2pdf || await htmlPdfLibraryPromise;
-      if (!html2pdf) throw new Error("Arabic PDF rendering library could not be loaded.");
-      await document.fonts.ready;
+    async function exportArabicPdf(rows, printWindow) {
+      let report;
+      let reportMarkup;
+      try {
       const meta = exportMetadata(rows);
       const pages = [];
       for (let offset = 0; offset < rows.length; offset += 12) {
@@ -1185,9 +1383,9 @@
           <footer class="report-footer"><span>تم إنشاؤه محليًا بواسطة CatalogDB — https://al-fanoos.github.io/catalogdb/</span><span>صفحة ${pageNumber} من ${Math.ceil(rows.length / 12)}</span></footer>
         </section>`);
       }
-      const report = document.createElement("div");
+      report = document.createElement("div");
       report.className = "pdf-report";
-      report.innerHTML = `<style>
+      const reportStyles = `<style>
         .pdf-report { width:210mm; color:#1e293b; font-family:Cairo,Arial,sans-serif; font-size:10pt; direction:rtl; }
         .report-page { position:relative; width:210mm; height:297mm; padding:14mm 13mm 22mm; overflow:hidden; background:#fff; page-break-after:always; box-sizing:border-box; }
         .report-header { display:flex; align-items:center; gap:10px; padding-bottom:7mm; border-bottom:2px solid #0f172a; color:#0f172a; font-size:20pt; }
@@ -1198,33 +1396,73 @@
         .pdf-report th { background:#0f172a; color:#fff; font-weight:700; }
         .pdf-report tbody tr:nth-child(even) { background:#f1f5f9; }
         .report-footer { position:absolute; bottom:9mm; right:13mm; left:13mm; display:flex; justify-content:space-between; gap:4mm; padding-top:3mm; border-top:1px solid #cbd5e1; color:#475569; font-size:7.5pt; }
-        @media print { .report-page { break-after:page; } }
-      </style>${pages.join("")}`;
+        @page { size:A4 portrait; margin:0; }
+        @media print { html,body { margin:0; padding:0; } .report-page { break-after:page; page-break-after:always; } .report-page:last-child { break-after:auto; page-break-after:auto; } }
+      </style>`;
+      reportMarkup = `${reportStyles}${pages.join("")}`;
+      report.innerHTML = reportMarkup;
       Object.assign(report.style, { position: "fixed", left: "-10000px", top: "0", zIndex: "-1" });
       document.body.append(report);
-      try {
-        const blob = await html2pdf().set({
-          margin: 0,
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["css", "legacy"] }
-        }).from(report).outputPdf("blob").thenExternal(output => output);
-        downloadFile("catalogdb-export.pdf", blob, "application/pdf");
+      const html2pdf = await withTimeout(
+        Promise.resolve(window.html2pdf || htmlPdfLibraryPromise).then(value => value),
+        15000,
+        "Arabic PDF rendering library could not be loaded."
+      );
+      if (typeof html2pdf !== "function") throw new Error("Arabic PDF rendering library could not be loaded.");
+      await withTimeout(document.fonts.ready, 10000, "Arabic font loading timed out.");
+      const pdfWork = Promise.resolve().then(() => html2pdf().set({
+            margin: 0,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"] }
+          }).from(report).outputPdf("blob").thenExternal(output => output));
+      const blob = await withTimeout(pdfWork, 30000, "The local PDF generator timed out.");
+      if (!(blob instanceof Blob) || blob.size < 100 || await blob.slice(0, 5).text() !== "%PDF-") {
+        throw new Error("Could not generate a valid PDF.");
+      }
+      downloadFile("catalogdb-export.pdf", blob, "application/pdf");
+      if (printWindow && !printWindow.closed) printWindow.close();
+      } catch {
+        showWorkspaceStatus("PDF export failed; opening the print view instead.");
+        if (!reportMarkup) {
+          if (printWindow && !printWindow.closed) printWindow.close();
+          throw new Error("Could not generate a valid PDF.");
+        }
+        if (!printWindow || printWindow.closed) {
+          throw new Error("Pop-up blocked. Allow pop-ups for this page, then try the PDF export again.");
+        }
+        try {
+          printWindow.document.open();
+          printWindow.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CatalogDB — PDF</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"></head><body><div class="pdf-report">${reportMarkup}</div></body></html>`);
+          printWindow.document.close();
+          await new Promise(resolve => setTimeout(resolve, 300));
+          await Promise.race([printWindow.document.fonts.ready, new Promise(resolve => setTimeout(resolve, 4000))]);
+          printWindow.focus();
+          printWindow.print();
+          showWorkspaceStatus("The PDF is ready to print. Choose Save as PDF in the print dialog.");
+        } catch {
+          if (!printWindow.closed) printWindow.close();
+          throw new Error("Could not open the print view.");
+        }
       } finally {
-        report.remove();
+        report?.remove();
       }
     }
 
-    document.getElementById("exportPdfBtn").onclick = () => runExport(async rows => {
+    document.getElementById("exportPdfBtn").onclick = () => {
+      if (workspaceBusy || !extractedRows.length) return runExport(async () => {});
+      const printWindow = containsArabic(rowsForExport()) ? window.open("", "_blank") : null;
+      return runExport(async rows => {
       if (containsArabic(rows)) {
-        await exportArabicPdf(rows);
+        await exportArabicPdf(rows, printWindow);
         return;
       }
       const [pdfLibrary, tableLibrary] = await Promise.all([pdfExportLibraryPromise, pdfTableLibraryPromise]);
       if (!pdfLibrary?.jsPDF || !tableLibrary) throw new Error("PDF export libraries could not be loaded.");
       exportEnglishPdf(rows, pdfLibrary);
-    });
+      });
+    };
 
     document.getElementById("workspaceBuyBtn").onclick = () => checkoutModal.showModal();
 
@@ -1279,25 +1517,24 @@
         return;
       }
 
-      const subject = encodeURIComponent("CatalogDB payment reference");
-      const body = encodeURIComponent(
-        `Delivery email: ${email || "Not provided"}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`
-      );
+      const subject = encodeURIComponent(language === "ar" ? "مرجع دفع CatalogDB" : "CatalogDB payment reference");
+      const body = encodeURIComponent(language === "ar"
+        ? `بريد التسليم: ${email || "غير متوفر"}\nرقم طلب Binance أو الفاتورة: ${orderId}\nمرجع الفاتورة: 474532023827210240`
+        : `Delivery email: ${email || "Not provided"}\nBinance Order / Bill ID: ${orderId}\nBill reference: 474532023827210240`);
       const emailLink = document.createElement("a");
       emailLink.href = `mailto:redmaster395@gmail.com?subject=${subject}&body=${body}`;
-      emailLink.textContent = "Open email draft";
+      emailLink.textContent = t("Open email draft");
       const telegramLink = document.createElement("a");
       telegramLink.href = "https://t.me/CatalogDB_Support";
       telegramLink.target = "_blank";
       telegramLink.rel = "noopener noreferrer";
-      telegramLink.textContent = "Send Order ID on Telegram";
+      telegramLink.textContent = t("Send Order ID on Telegram");
       telegramLink.className = "btn-primary";
       telegramLink.style.cssText = "display: inline-block; margin-top: 10px; text-decoration: none;";
       const supportNote = document.createElement("p");
-      supportNote.textContent =
-        "For faster manual verification, send your Binance Order ID or payment screenshot to @CatalogDB_Support.";
+      supportNote.textContent = t("For faster manual verification, send your Binance Order ID or payment screenshot to @CatalogDB_Support.");
       checkoutMsg.replaceChildren(
-        "Open this email draft and send it to submit your reference: ",
+        t("Open this email draft and send it to submit your reference: "),
         emailLink,
         document.createElement("br"),
         telegramLink,
