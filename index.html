@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CatalogDB — Local PDF/Archive to SQLite & JSON Studio</title>
+  <link id="cairoFont" rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
     :root {
       --bg: #0b1020;
@@ -21,7 +23,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--app-font, ui-sans-serif), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%), var(--bg);
       color: var(--text);
       line-height: 1.55;
@@ -55,6 +57,8 @@
       border: 1px solid var(--border); color: var(--muted);
     }
     .badge.pro { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: rgba(34, 197, 94, 0.1); }
+    .language-toggle { padding: 8px 11px; font-size: 13px; }
+    .language-toggle [aria-current="true"] { color: var(--accent); font-weight: 800; }
 
     /* Buttons */
     button {
@@ -170,6 +174,9 @@
     .license-actions button { flex: 1; }
 
     footer { border-top: 1px solid var(--border); padding: 26px 0; margin-top: 30px; color: var(--muted); font-size: 13px; }
+    [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+    [dir="rtl"] .brand { letter-spacing: 0; }
+    .export-loading { opacity: 0.7; cursor: progress; }
 
     @media (max-width: 860px) {
       .hero { grid-template-columns: 1fr; padding-top: 40px; }
@@ -189,6 +196,9 @@
         <span>CatalogDB</span>
       </a>
       <div class="nav-actions">
+        <button class="btn-ghost language-toggle" id="languageToggle" type="button" aria-label="Switch language">
+          <span id="languageEnglish" aria-current="true">EN</span> | <span id="languageArabic" aria-current="false">عربي</span>
+        </button>
         <span id="planBadge" class="badge">Trial: 15 pages / 25 rows</span>
         <button class="btn-ghost" id="openLicenseBtn" type="button">Activate Key</button>
         <button class="btn-gold" id="openBuyBtn" type="button">Buy Lifetime — $39</button>
@@ -204,7 +214,7 @@
       <div>
         <span class="pill">Local-First • Zero Server Upload • One-Time License</span>
         <h1>Turn legacy catalogs & PDFs into clean SQLite & JSON.</h1>
-        <p class="lead">
+        <p class="lead" id="heroSubtitle">
           Map fields once on a sample page, audit low-confidence rows with source coordinates,
           and export a single <code>.sqlite</code> file—100% inside your browser.
         </p>
@@ -259,21 +269,21 @@
     <section aria-labelledby="workspaceTitle">
       <div class="card workspace">
         <h2 id="workspaceTitle" style="margin:0 0 8px;font-size:1.35rem;">Try CatalogDB Locally (Zero Uploads)</h2>
-        <p class="workspace-intro">Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.</p>
+        <p class="workspace-intro" id="workspaceIntro">Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.</p>
         <div class="workspace-controls">
           <label class="field" for="catalogFile" style="flex:1 1 260px;margin:0;">
-            <span>Choose a PDF, CSV, TXT, JSON, or Excel catalog</span>
+            <span id="chooseFileLabel">Choose a PDF, CSV, TXT, JSON, or Excel catalog</span>
             <input id="catalogFile" type="file" accept=".pdf,.csv,.txt,.json,.xlsx,.xls,application/pdf,text/csv,text/plain,application/json" />
           </label>
           <button class="btn-ghost" id="loadSampleBtn" type="button">Load Sample Catalog</button>
         </div>
         <p id="workspaceStatus" class="workspace-status" role="status" aria-live="polite">Load the 30-row sample catalog or choose a local file to get started.</p>
-        <p id="workspaceUpgradeNotice" class="workspace-upgrade">Trial includes up to 25 rows. <a href="#pricing">Buy Lifetime — $39</a> to unlock all rows and exports.</p>
+        <p id="workspaceUpgradeNotice" class="workspace-upgrade"><span id="upgradeIntro">Trial includes up to 25 rows.</span> <a href="#pricing" id="upgradeLink">Buy Lifetime — $39</a> <span id="upgradeOutro">to unlock all rows and exports.</span></p>
         <div class="workspace-meta">
           <span id="rowCount">No catalog loaded</span>
           <span id="rowLimit">Trial preview: up to 25 rows</span>
         </div>
-        <p class="table-swipe-hint">Swipe horizontally to view all columns / اسحب أفقيًا لعرض جميع الأعمدة</p>
+        <p class="table-swipe-hint" id="tableSwipeHint">Swipe horizontally to view all columns / اسحب أفقيًا لعرض جميع الأعمدة</p>
         <div class="table-scroll">
           <table aria-label="Extracted catalog rows">
             <thead>
@@ -428,6 +438,140 @@
     const maxFileSize = 15 * 1024 * 1024;
     const maxPdfPages = 50;
     const libraryPromises = new Map();
+    const copy = {
+      "Trial: 15 pages / 25 rows": "تجريبي: 15 صفحة / 25 صفًا",
+      "Lifetime Active": "ترخيص مدى الحياة نشط",
+      "Lifetime License Active — Unlimited local exports unlocked": "ترخيص مدى الحياة نشط — تم إتاحة التصدير المحلي بلا حدود",
+      "Manage License": "إدارة الترخيص",
+      "Activate Key": "تفعيل المفتاح",
+      "Buy Lifetime — $39": "اشترِ الترخيص مدى الحياة — 39$",
+      "Local-First • Zero Server Upload • One-Time License": "يعمل محليًا • دون رفع إلى الخادم • ترخيص لمرة واحدة",
+      "Turn legacy catalogs & PDFs into clean SQLite & JSON.": "حوّل الكتالوجات وملفات PDF القديمة إلى SQLite وJSON منظّمين.",
+      "Map fields once on a sample page, audit low-confidence rows with source coordinates, and export a single .sqlite file—100% inside your browser.": "حدّد الحقول مرة واحدة من صفحة نموذجية، وراجع الصفوف منخفضة الثقة مع إحداثيات المصدر، ثم صدّر ملف ‎.sqlite واحدًا — بالكامل داخل متصفحك.",
+      "Compare Trial vs Lifetime": "قارن بين التجريبي ومدى الحياة",
+      "Try CatalogDB Locally (Zero Uploads)": "جرّب CatalogDB محليًا (دون رفع ملفات)",
+      "Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.": "اختبر ملف كتالوج أو حمّل عينة. تُعالج الملفات في هذا المتصفح فقط ولا يتم رفعها.",
+      "Choose a PDF, CSV, TXT, JSON, or Excel catalog": "اختر كتالوج PDF أو CSV أو TXT أو JSON أو Excel",
+      "Load Sample Catalog": "تحميل كتالوج تجريبي",
+      "Load the 30-row sample catalog or choose a local file to get started.": "حمّل عينة الكتالوج ذات 30 صفًا أو اختر ملفًا محليًا للبدء.",
+      "Trial includes up to 25 rows.": "تتيح الخطة التجريبية تصدير ما يصل إلى 25 صفًا.",
+      "to unlock all rows and exports.": "لفتح جميع الصفوف وعمليات التصدير.",
+      "Swipe horizontally to view all columns": "اسحب أفقيًا لعرض جميع الأعمدة",
+      "Download JSON": "تنزيل JSON",
+      "Download CSV": "تنزيل CSV",
+      "Download Excel (.xlsx)": "تنزيل Excel (.xlsx)",
+      "Download SQLite SQL": "تنزيل SQLite SQL",
+      "Download PDF": "تنزيل PDF",
+      "No catalog loaded": "لم يتم تحميل كتالوج",
+      "Trial: all rows and exports unlocked": "تجريبي: جميع الصفوف والتصديرات متاحة",
+      "Lifetime: all rows and exports unlocked": "مدى الحياة: جميع الصفوف والتصديرات متاحة",
+      "No data to export yet. Load the sample or upload a file first. / لا توجد بيانات للتصدير بعد. حمّل العينة أو ارفع ملفًا أولًا.": "لا توجد بيانات للتصدير بعد. حمّل العينة أو اختر ملفًا أولًا.",
+      "Export library is still loading. Please try again in a second. / مكتبة التصدير ما زالت قيد التحميل. حاول مرة أخرى بعد ثانية.": "مكتبة التصدير قيد التحميل. يُرجى المحاولة بعد لحظات.",
+      "Loaded 30 sample products. All processing and exports stay on this device.": "تم تحميل 30 منتجًا تجريبيًا. تتم جميع المعالجة والتصديرات على هذا الجهاز.",
+      "Could not generate the download.": "تعذّر إنشاء الملف للتنزيل.",
+      "Could not process this file.": "تعذّرت معالجة هذا الملف.",
+      "No product rows found. Expected SKU, product name, and price columns.": "لم يتم العثور على صفوف منتجات. يلزم وجود أعمدة SKU واسم المنتج والسعر.",
+      "No catalog rows found. Include a header row and at least one product.": "لم يتم العثور على صفوف كتالوج. أضف صف عناوين ومنتجًا واحدًا على الأقل.",
+      "No products found. Use rows with SKU, product name, and price.": "لم يتم العثور على منتجات. استخدم صفوفًا تتضمن SKU واسم المنتج والسعر.",
+      "No selectable product text was found. Scanned/image-only PDFs need OCR; choose a searchable PDF or CSV/TXT/JSON/Excel file.": "لم يتم العثور على نص منتجات قابل للتحديد. تحتاج ملفات PDF الممسوحة ضوئيًا إلى OCR؛ اختر PDF قابلًا للبحث أو ملف CSV/TXT/JSON/Excel.",
+      "Invalid license key.": "مفتاح الترخيص غير صالح.",
+      "Make sure the key matches your purchase.": "تأكد من مطابقة المفتاح لعملية الشراء.",
+      "Unable to verify the license key.": "تعذّر التحقق من مفتاح الترخيص.",
+      "Please try again.": "يُرجى المحاولة مجددًا.",
+      "Lifetime License Active": "ترخيص مدى الحياة نشط",
+      "Generating your export locally...": "جارٍ إنشاء الملف محليًا...",
+      "Clear / Switch Key": "مسح / تغيير المفتاح",
+      "Continue to CatalogDB": "متابعة إلى CatalogDB",
+      "Bill reference copied.": "تم نسخ مرجع الفاتورة.",
+      "Could not access the clipboard. Please copy the bill reference manually.": "تعذّر الوصول إلى الحافظة. يُرجى نسخ مرجع الفاتورة يدويًا.",
+      "Please enter a valid delivery email.": "يُرجى إدخال بريد إلكتروني صالح للتسليم.",
+      "Please enter your Binance Order or Bill ID.": "يُرجى إدخال رقم طلب Binance أو رقم الفاتورة.",
+      "Trial (Browser)": "تجريبي (المتصفح)",
+      "Lifetime License": "ترخيص مدى الحياة",
+      "SKU": "رمز المنتج",
+      "Product Name": "اسم المنتج",
+      "Category": "الفئة",
+      "Price": "السعر",
+      "Page": "الصفحة",
+      "Confidence": "الثقة"
+    };
+    let language = (() => {
+      try {
+        return localStorage.getItem("catalogdb_lang") === "ar" ? "ar" : "en";
+      } catch {
+        return "en";
+      }
+    })();
+
+    function t(english) {
+      return language === "ar" ? (copy[english] || english) : english;
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+      document.documentElement.style.setProperty("--app-font", language === "ar" ? '"Cairo"' : "ui-sans-serif");
+      document.getElementById("languageEnglish").setAttribute("aria-current", String(language === "en"));
+      document.getElementById("languageArabic").setAttribute("aria-current", String(language === "ar"));
+      const fontLink = document.getElementById("cairoFont");
+      if (language === "ar") {
+        fontLink.rel = "stylesheet";
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap";
+      } else {
+        fontLink.rel = "preconnect";
+        fontLink.removeAttribute("href");
+      }
+      const texts = [
+        ["#planBadge", isLifetimeActive() ? "Lifetime Active" : "Trial: 15 pages / 25 rows"],
+        ["#openLicenseBtn", isLifetimeActive() ? "Manage License" : "Activate Key"],
+        ["#openBuyBtn", "Buy Lifetime — $39"],
+        ["#licenseBanner", "Lifetime License Active — Unlimited local exports unlocked"],
+        [".pill", "Local-First • Zero Server Upload • One-Time License"],
+        [".hero h1", "Turn legacy catalogs & PDFs into clean SQLite & JSON."],
+        ["#heroSubtitle", "Map fields once on a sample page, audit low-confidence rows with source coordinates, and export a single .sqlite file—100% inside your browser."],
+        [".hero-cta a", "Compare Trial vs Lifetime"],
+        ["#workspaceTitle", "Try CatalogDB Locally (Zero Uploads)"],
+        ["#workspaceIntro", "Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded."],
+        ["#chooseFileLabel", "Choose a PDF, CSV, TXT, JSON, or Excel catalog"],
+        ["#loadSampleBtn", "Load Sample Catalog"],
+        ["#upgradeIntro", "Trial includes up to 25 rows."],
+        ["#upgradeLink", "Buy Lifetime — $39"],
+        ["#upgradeOutro", "to unlock all rows and exports."],
+        ["#tableSwipeHint", "Swipe horizontally to view all columns"],
+        ["#exportJsonBtn", "Download JSON"],
+        ["#exportCsvBtn", "Download CSV"],
+        ["#exportExcelBtn", "Download Excel (.xlsx)"],
+        ["#exportSqlBtn", "Download SQLite SQL"],
+        ["#exportPdfBtn", "Download PDF"],
+        ["#workspaceBuyBtn", "Buy Lifetime — $39"],
+        ["#clearLicenseBtn", "Clear / Switch Key"],
+        ["#continueCatalogBtn", "Continue to CatalogDB"],
+        ["#licenseSuccess strong", "Lifetime License Active"],
+        [".pricing-box .card:first-child h3", "Trial (Browser)"],
+        [".pricing-box .card:nth-child(2) h3", "Lifetime License"]
+      ];
+      for (const [selector, english] of texts) {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = t(english);
+      }
+      const workspaceHeaders = document.querySelectorAll(".table-scroll thead th");
+      ["SKU", "Product Name", "Category", "Price", "Page", "Confidence"].forEach((label, index) => {
+        if (workspaceHeaders[index]) workspaceHeaders[index].textContent = t(label);
+      });
+      workspaceStatus.textContent = localizedWorkspaceStatus();
+      updateWorkspace();
+    }
+
+    document.getElementById("languageToggle").onclick = () => {
+      language = language === "ar" ? "en" : "ar";
+      try {
+        localStorage.setItem("catalogdb_lang", language);
+      } catch {
+        // Keep the selected language for this page view if storage is unavailable.
+      }
+      applyLanguage();
+    };
+
     const VALID_KEY_HASHES = [
       "93160820b0b115efde13d8cd3ca8bbe53503085a1b35485c981e3bab1205e166",
       "589ec7d49f628b68498c4502967ead672e4ccaef041f33d46992b14361a3370f",
@@ -436,16 +580,17 @@
       "494ded68d2307c46136cd8b9420e86121cf411ae4a1cff931dcb2557600bb91c"
     ];
 
-    function loadLibrary(name, url) {
-      if (window[name]) return Promise.resolve(window[name]);
+    function loadLibrary(name, url, isReady = () => window[name]) {
+      if (isReady()) return Promise.resolve(window[name] || true);
       if (libraryPromises.has(name)) return libraryPromises.get(name);
       const promise = new Promise(resolve => {
         const script = document.createElement("script");
         script.src = url;
         script.async = true;
         script.onload = () => {
-          if (!window[name]) libraryPromises.delete(name);
-          resolve(window[name] || null);
+          const ready = isReady();
+          if (!ready) libraryPromises.delete(name);
+          resolve(ready ? (window[name] || true) : null);
         };
         script.onerror = () => {
           libraryPromises.delete(name);
@@ -460,6 +605,14 @@
     const pdfLibraryPromise = loadLibrary("pdfjsLib", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
     const spreadsheetLibraryPromise = loadLibrary("XLSX", "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
     const pdfExportLibraryPromise = loadLibrary("jspdf", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    const pdfTableLibraryPromise = pdfExportLibraryPromise.then(library =>
+      library ? loadLibrary(
+        "jspdfAutotable",
+        "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+        () => Boolean(window.jspdfAutotable || window.jspdfAutoTable || window.jspdf?.jsPDF?.API?.autoTable)
+      ) : null
+    );
+    const htmlPdfLibraryPromise = loadLibrary("html2pdf", "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js");
 
     function syncPlanBadge() {
       const saved = localStorage.getItem("catalog_to_db_license_v1");
@@ -526,7 +679,7 @@
         const empty = document.createElement("tr");
         const cell = document.createElement("td");
         cell.colSpan = 6;
-        cell.textContent = "Your extracted rows will appear here.";
+        cell.textContent = language === "ar" ? "ستظهر الصفوف المستخرجة هنا." : "Your extracted rows will appear here.";
         cell.style.cssText = "color:var(--muted);text-align:center;";
         empty.append(cell);
         catalogRows.append(empty);
@@ -543,11 +696,15 @@
       }
       const pageCount = new Set(extractedRows.map(row => String(row.page || 1))).size;
       document.getElementById("rowCount").textContent = extractedRows.length
-        ? `Showing ${visibleRows.length} of ${extractedRows.length} rows · ${pageCount} pages`
-        : "No catalog loaded";
+        ? language === "ar"
+          ? `عرض ${visibleRows.length} من ${extractedRows.length} صفًا · ${pageCount} صفحة`
+          : `Showing ${visibleRows.length} of ${extractedRows.length} rows · ${pageCount} pages`
+        : t("No catalog loaded");
       document.getElementById("rowLimit").textContent = active
-        ? "Lifetime: all rows and exports unlocked"
-        : `Trial preview and JSON export: up to ${trialRowLimit} rows`;
+        ? t("Lifetime: all rows and exports unlocked")
+        : language === "ar"
+          ? `معاينة تجريبية وتصدير JSON: حتى ${trialRowLimit} صفًا`
+          : `Trial preview and JSON export: up to ${trialRowLimit} rows`;
       for (const id of ["exportJsonBtn", "exportCsvBtn", "exportExcelBtn", "exportSqlBtn", "exportPdfBtn"]) {
         document.getElementById(id).disabled = workspaceBusy || extractedRows.length === 0;
       }
@@ -555,7 +712,9 @@
       document.getElementById("loadSampleBtn").disabled = workspaceBusy;
       document.getElementById("exportSqlBtn").hidden = !active;
       document.getElementById("lockedExport").hidden = active || extractedRows.length <= trialRowLimit;
-      document.getElementById("lockedExport").textContent = `Full export (${extractedRows.length - trialRowLimit} more rows) requires Lifetime.`;
+      document.getElementById("lockedExport").textContent = language === "ar"
+        ? `تصدير ${extractedRows.length - trialRowLimit} صفًا إضافيًا يتطلب ترخيص مدى الحياة.`
+        : `Full export (${extractedRows.length - trialRowLimit} more rows) requires Lifetime.`;
       document.getElementById("workspaceBuyBtn").hidden = active || extractedRows.length <= trialRowLimit;
       document.getElementById("workspaceUpgradeNotice").hidden = active;
     }
@@ -566,8 +725,30 @@
     }
 
     function showWorkspaceStatus(message, isError = false) {
-      workspaceStatus.textContent = message;
+      workspaceStatusKey = message;
+      workspaceStatusError = isError;
+      workspaceStatus.textContent = localizedWorkspaceStatus();
       workspaceStatus.classList.toggle("error", isError);
+    }
+
+    let workspaceStatusKey = workspaceStatus.textContent;
+    let workspaceStatusError = false;
+    applyLanguage();
+
+    function localizedWorkspaceStatus() {
+      if (language !== "ar") return workspaceStatusKey;
+      if (copy[workspaceStatusKey]) return copy[workspaceStatusKey];
+      let match = workspaceStatusKey.match(/^Parsing page (\d+) of (\d+)\.\.\./);
+      if (match) return `جارٍ تحليل الصفحة ${match[1]} من ${match[2]}...`;
+      match = workspaceStatusKey.match(/^Reading and parsing (.+) locally\.\.\./);
+      if (match) return `جارٍ قراءة وتحليل ${match[1]} محليًا...`;
+      match = workspaceStatusKey.match(/^Processed (.+) locally\. No file data was uploaded\.(.*)$/);
+      if (match) return `تمت معالجة ${match[1]} محليًا. لم يتم رفع أي بيانات.${match[2] ? " " + match[2] : ""}`;
+      if (workspaceStatusKey.startsWith("Loaded ")) return "تم تحميل العينة. تتم جميع المعالجة والتصديرات على هذا الجهاز.";
+      if (workspaceStatusKey.includes(" / ")) return workspaceStatusKey.split(" / ").at(-1);
+      return workspaceStatusError
+        ? "تعذّرت العملية. تحقق من الملف أو البيانات وحاول مرة أخرى."
+        : "تتم المعالجة محليًا في هذا المتصفح.";
     }
 
     function normalizeHeader(header) {
@@ -762,6 +943,7 @@
       try {
         link.click();
       } finally {
+        link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     }
@@ -837,8 +1019,11 @@
       }
       workspaceBusy = true;
       updateWorkspace();
+      showWorkspaceStatus("Generating your export locally...");
       try {
-        await generator(rowsForExport());
+        const rows = rowsForExport();
+        if (!rows.length) throw new Error("No data to export.");
+        await generator(rows);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not generate the download.";
         showWorkspaceStatus(message.includes(" / ")
@@ -867,26 +1052,34 @@
       downloadFile("catalogdb-export.csv", `\uFEFF${lines.join("\r\n")}\r\n`, "text/csv;charset=utf-8");
     });
 
-    document.getElementById("exportExcelBtn").onclick = () => {
-      if (!window.XLSX) {
-        exportLibraryNotReady();
-        return;
-      }
-      runExport(rows => {
-        const worksheet = window.XLSX.utils.json_to_sheet(rows.map(row => ({
+    document.getElementById("exportExcelBtn").onclick = () => runExport(async rows => {
+        const library = window.XLSX || await spreadsheetLibraryPromise;
+        if (!library) throw new Error("Spreadsheet export library could not be loaded.");
+        const data = rows.map(row => ({
           SKU: row.sku,
           "Product Name": row.name,
           Category: row.category || "Uncategorized",
           Price: row.price,
           Page: row.page,
           Confidence: row.confidence
-        })));
-        const workbook = window.XLSX.utils.book_new();
-        window.XLSX.utils.book_append_sheet(workbook, worksheet, "Catalog");
-        const output = window.XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+        }));
+        const worksheet = library.utils.json_to_sheet(data);
+        const headers = Object.keys(data[0]);
+        worksheet["!cols"] = headers.map(header => ({
+          wch: Math.max(header.length, ...data.map(row => String(row[header] ?? "").length)) + 2
+        }));
+        worksheet["!views"] = [{ rightToLeft: language === "ar" }];
+        for (let rowNumber = 2; rowNumber <= data.length + 1; rowNumber++) {
+          const priceCell = worksheet[`D${rowNumber}`];
+          const confidenceCell = worksheet[`F${rowNumber}`];
+          if (priceCell) priceCell.z = "#,##0.00";
+          if (confidenceCell) confidenceCell.z = "0.00";
+        }
+        const workbook = library.utils.book_new();
+        library.utils.book_append_sheet(workbook, worksheet, "Catalog");
+        const output = library.write(workbook, { bookType: "xlsx", type: "array" });
         downloadFile("catalogdb-export.xlsx", output, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       });
-    };
 
     document.getElementById("exportSqlBtn").onclick = () => runExport(rows => {
       const quote = value => `'${String(value).replace(/'/g, "''")}'`;
@@ -901,30 +1094,137 @@
       downloadFile("catalogdb-export.sql", `${statements.join("\n")}\n`, "application/sql");
     });
 
-    document.getElementById("exportPdfBtn").onclick = () => {
-      if (!window.jspdf?.jsPDF) {
-        exportLibraryNotReady();
+    function containsArabic(rows) {
+      const visibleUi = document.body.cloneNode(true);
+      visibleUi.querySelector("#languageToggle")?.remove();
+      visibleUi.querySelectorAll("script, style").forEach(element => element.remove());
+      return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u.test(
+        [visibleUi.innerText, ...rows.flatMap(row => Object.values(row))].join(" ")
+      );
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function exportMetadata(rows) {
+      return {
+        date: new Intl.DateTimeFormat(language === "ar" ? "ar" : "en", { dateStyle: "long" }).format(new Date()),
+        rowCount: rows.length,
+        license: isLifetimeActive() ? (language === "ar" ? "ترخيص مدى الحياة" : "Lifetime License") : (language === "ar" ? "تصدير تجريبي" : "Trial Export")
+      };
+    }
+
+    function exportEnglishPdf(rows, library) {
+      const documentPdf = new library.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      if (typeof documentPdf.autoTable !== "function") throw new Error("PDF table export plugin could not be loaded.");
+      const meta = exportMetadata(rows);
+      documentPdf.setFillColor(15, 23, 42);
+      documentPdf.roundedRect(12, 11, 12, 12, 2, 2, "F");
+      documentPdf.setTextColor(255, 255, 255);
+      documentPdf.setFont("helvetica", "bold");
+      documentPdf.setFontSize(9);
+      documentPdf.text("DB", 18, 18.5, { align: "center" });
+      documentPdf.setTextColor(15, 23, 42);
+      documentPdf.setFontSize(19);
+      documentPdf.text("CatalogDB", 28, 19);
+      documentPdf.setFont("helvetica", "normal");
+      documentPdf.setFontSize(9);
+      documentPdf.setTextColor(71, 85, 105);
+      documentPdf.text(`Export date: ${meta.date}   |   Rows: ${meta.rowCount}   |   ${meta.license}`, 12, 31);
+      documentPdf.autoTable({
+        startY: 38,
+        head: [["SKU", "Product Name", "Category", "Price", "Page", "Confidence"]],
+        body: rows.map(row => [row.sku, row.name, row.category || "Uncategorized", formatPrice(row.price), String(row.page), Number(row.confidence).toFixed(2)]),
+        theme: "grid",
+        margin: { left: 12, right: 12, top: 38, bottom: 22 },
+        showHead: "everyPage",
+        styles: { font: "helvetica", fontSize: 8.5, cellPadding: 3.2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.15, overflow: "linebreak" },
+        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [241, 245, 249] },
+        columnStyles: { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
+        didDrawPage: () => {
+          const pageWidth = documentPdf.internal.pageSize.getWidth();
+          const pageHeight = documentPdf.internal.pageSize.getHeight();
+          documentPdf.setDrawColor(203, 213, 225);
+          documentPdf.line(12, pageHeight - 15, pageWidth - 12, pageHeight - 15);
+          documentPdf.setFont("helvetica", "normal");
+          documentPdf.setFontSize(7.5);
+          documentPdf.setTextColor(71, 85, 105);
+          documentPdf.text("Generated locally by CatalogDB — https://al-fanoos.github.io/catalogdb/", 12, pageHeight - 9);
+        }
+      });
+      const pageCount = documentPdf.internal.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page++) {
+        documentPdf.setPage(page);
+        const pageWidth = documentPdf.internal.pageSize.getWidth();
+        const pageHeight = documentPdf.internal.pageSize.getHeight();
+        documentPdf.setFontSize(7.5);
+        documentPdf.setTextColor(71, 85, 105);
+        documentPdf.text(`Page ${page} of ${pageCount}`, pageWidth - 12, pageHeight - 9, { align: "right" });
+      }
+      downloadFile("catalogdb-export.pdf", documentPdf.output("arraybuffer"), "application/pdf");
+    }
+
+    async function exportArabicPdf(rows) {
+      const html2pdf = window.html2pdf || await htmlPdfLibraryPromise;
+      if (!html2pdf) throw new Error("Arabic PDF rendering library could not be loaded.");
+      await document.fonts.ready;
+      const meta = exportMetadata(rows);
+      const pages = [];
+      for (let offset = 0; offset < rows.length; offset += 12) {
+        const pageRows = rows.slice(offset, offset + 12);
+        const pageNumber = pages.length + 1;
+        pages.push(`<section class="report-page" dir="rtl">
+          <header class="report-header"><span class="report-logo">DB</span><strong>CatalogDB</strong></header>
+          <div class="report-meta"><span>تاريخ التصدير: ${escapeHtml(meta.date)}</span><span>عدد الصفوف: ${meta.rowCount}</span><span>${escapeHtml(meta.license)}</span></div>
+          <table><thead><tr><th>SKU</th><th>اسم المنتج</th><th>الفئة</th><th>السعر</th><th>الصفحة</th><th>الثقة</th></tr></thead>
+          <tbody>${pageRows.map(row => `<tr><td dir="auto">${escapeHtml(row.sku)}</td><td dir="auto">${escapeHtml(row.name)}</td><td dir="auto">${escapeHtml(row.category || "غير مصنف")}</td><td dir="ltr">${escapeHtml(formatPrice(row.price))}</td><td dir="ltr">${escapeHtml(row.page)}</td><td dir="ltr">${escapeHtml(Number(row.confidence).toFixed(2))}</td></tr>`).join("")}</tbody></table>
+          <footer class="report-footer"><span>تم إنشاؤه محليًا بواسطة CatalogDB — https://al-fanoos.github.io/catalogdb/</span><span>صفحة ${pageNumber} من ${Math.ceil(rows.length / 12)}</span></footer>
+        </section>`);
+      }
+      const report = document.createElement("div");
+      report.className = "pdf-report";
+      report.innerHTML = `<style>
+        .pdf-report { width:210mm; color:#1e293b; font-family:Cairo,Arial,sans-serif; font-size:10pt; direction:rtl; }
+        .report-page { position:relative; width:210mm; height:297mm; padding:14mm 13mm 22mm; overflow:hidden; background:#fff; page-break-after:always; box-sizing:border-box; }
+        .report-header { display:flex; align-items:center; gap:10px; padding-bottom:7mm; border-bottom:2px solid #0f172a; color:#0f172a; font-size:20pt; }
+        .report-logo { display:grid; place-items:center; width:12mm; height:12mm; border-radius:3mm; background:#0f172a; color:#fff; direction:ltr; font:bold 10pt Arial,sans-serif; }
+        .report-meta { display:flex; justify-content:space-between; gap:4mm; margin:7mm 0; color:#475569; font-size:9pt; }
+        .pdf-report table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:9pt; }
+        .pdf-report th,.pdf-report td { padding:3mm 2mm; border:1px solid #cbd5e1; text-align:right; overflow-wrap:anywhere; }
+        .pdf-report th { background:#0f172a; color:#fff; font-weight:700; }
+        .pdf-report tbody tr:nth-child(even) { background:#f1f5f9; }
+        .report-footer { position:absolute; bottom:9mm; right:13mm; left:13mm; display:flex; justify-content:space-between; gap:4mm; padding-top:3mm; border-top:1px solid #cbd5e1; color:#475569; font-size:7.5pt; }
+        @media print { .report-page { break-after:page; } }
+      </style>${pages.join("")}`;
+      Object.assign(report.style, { position: "fixed", left: "-10000px", top: "0", zIndex: "-1" });
+      document.body.append(report);
+      try {
+        const blob = await html2pdf().set({
+          margin: 0,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["css", "legacy"] }
+        }).from(report).outputPdf("blob").thenExternal(output => output);
+        downloadFile("catalogdb-export.pdf", blob, "application/pdf");
+      } finally {
+        report.remove();
+      }
+    }
+
+    document.getElementById("exportPdfBtn").onclick = () => runExport(async rows => {
+      if (containsArabic(rows)) {
+        await exportArabicPdf(rows);
         return;
       }
-      runExport(rows => {
-        const documentPdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
-        documentPdf.setFontSize(10);
-        let y = 14;
-        documentPdf.text("CatalogDB Export", 12, y);
-        y += 9;
-        for (const row of rows) {
-          const line = `${row.sku} | ${row.name} | ${row.category || "Uncategorized"} | ${formatPrice(row.price)} | p. ${row.page}`;
-          const wrapped = documentPdf.splitTextToSize(line, 186);
-          if (y + wrapped.length * 5 > 285) {
-            documentPdf.addPage();
-            y = 14;
-          }
-          documentPdf.text(wrapped, 12, y);
-          y += wrapped.length * 5 + 2;
-        }
-        downloadFile("catalogdb-export.pdf", documentPdf.output("arraybuffer"), "application/pdf");
-      });
-    };
+      const [pdfLibrary, tableLibrary] = await Promise.all([pdfExportLibraryPromise, pdfTableLibraryPromise]);
+      if (!pdfLibrary?.jsPDF || !tableLibrary) throw new Error("PDF export libraries could not be loaded.");
+      exportEnglishPdf(rows, pdfLibrary);
+    });
 
     document.getElementById("workspaceBuyBtn").onclick = () => checkoutModal.showModal();
 
@@ -960,9 +1260,9 @@
     document.getElementById("copyReferenceBtn").onclick = async () => {
       try {
         await navigator.clipboard.writeText(document.getElementById("billReference").textContent);
-        checkoutMsg.textContent = "Bill reference copied.";
+        checkoutMsg.textContent = t("Bill reference copied.");
       } catch {
-        checkoutMsg.textContent = "Could not access the clipboard. Please copy the bill reference manually.";
+        checkoutMsg.textContent = t("Could not access the clipboard. Please copy the bill reference manually.");
       }
     };
 
@@ -971,11 +1271,11 @@
       const email = emailInput.value.trim();
       const orderId = document.getElementById("binanceOrderId").value.trim();
       if (email && !emailInput.validity.valid) {
-        checkoutMsg.textContent = "Please enter a valid delivery email.";
+        checkoutMsg.textContent = t("Please enter a valid delivery email.");
         return;
       }
       if (!orderId) {
-        checkoutMsg.textContent = "Please enter your Binance Order or Bill ID.";
+        checkoutMsg.textContent = t("Please enter your Binance Order or Bill ID.");
         return;
       }
 
@@ -1031,9 +1331,11 @@
       const content = document.createElement("span");
       content.className = "error-content";
       const heading = document.createElement("strong");
-      heading.textContent = title;
+      heading.textContent = t(title);
       const help = document.createElement("span");
-      help.append(guidance, " Check the key's hyphens and uppercase letters, or contact ");
+      help.append(t(guidance), language === "ar"
+        ? " تحقق من الشرطات والأحرف الكبيرة في المفتاح، أو تواصل مع "
+        : " Check the key's hyphens and uppercase letters, or contact ");
       const telegram = document.createElement("a");
       telegram.href = "https://t.me/CatalogDB_Support";
       telegram.target = "_blank";
@@ -1042,7 +1344,7 @@
       const email = document.createElement("a");
       email.href = "mailto:redmaster395@gmail.com";
       email.textContent = "redmaster395@gmail.com";
-      help.append(telegram, " or ", email, ".");
+      help.append(telegram, language === "ar" ? " أو " : " or ", email, ".");
       content.append(heading, help);
       licenseMsg.className = "msg error";
       licenseMsg.replaceChildren(icon, content);
