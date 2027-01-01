@@ -103,6 +103,18 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
     .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
     .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .workspace { margin-top: 6px; }
+    .workspace-intro { margin-bottom: 16px !important; }
+    .workspace-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
+    .workspace-controls input { flex: 1 1 260px; min-width: 0; }
+    .workspace-status { min-height: 22px; color: var(--muted); font-size: 13px; margin: 8px 0 14px !important; }
+    .workspace-status.error { color: #fecaca; }
+    .workspace-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; color: var(--muted); font-size: 13px; }
+    .table-scroll { overflow-x: auto; }
+    .table-scroll table { min-width: 620px; }
+    .workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .locked-export { color: var(--muted); font-size: 12px; }
+    .checkout-note { display: block; max-width: 360px; margin-top: 9px; color: var(--muted); font-size: 11px; line-height: 1.45; }
 
     /* Pricing */
     .pricing-box {
@@ -241,6 +253,41 @@
       </div>
     </section>
 
+    <section aria-labelledby="workspaceTitle">
+      <div class="card workspace">
+        <h2 id="workspaceTitle" style="margin:0 0 8px;font-size:1.35rem;">Try CatalogDB Locally</h2>
+        <p class="workspace-intro">Test a catalog file or load a sample. Files are processed only in this browser; nothing is uploaded.</p>
+        <div class="workspace-controls">
+          <label class="field" for="catalogFile" style="flex:1 1 260px;margin:0;">
+            <span>Choose a PDF, CSV, or TXT catalog</span>
+            <input id="catalogFile" type="file" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" />
+          </label>
+          <button class="btn-ghost" id="loadSampleBtn" type="button">Load Sample Catalog</button>
+        </div>
+        <p id="workspaceStatus" class="workspace-status" role="status" aria-live="polite">Load the 30-row sample catalog or choose a local file to get started.</p>
+        <div class="workspace-meta">
+          <span id="rowCount">No catalog loaded</span>
+          <span id="rowLimit">Trial preview: up to 25 rows</span>
+        </div>
+        <div class="table-scroll">
+          <table aria-label="Extracted catalog rows">
+            <thead>
+              <tr><th>SKU</th><th>Product Name</th><th>Price</th><th>Page</th><th>Confidence</th></tr>
+            </thead>
+            <tbody id="catalogRows">
+              <tr><td colspan="5" style="color:var(--muted);text-align:center;">Your extracted rows will appear here.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="workspace-actions">
+          <button class="btn-primary" id="exportJsonBtn" type="button" disabled>Download JSON</button>
+          <button class="btn-ghost" id="exportSqlBtn" type="button" disabled hidden>Download SQLite SQL</button>
+          <span id="lockedExport" class="locked-export" hidden></span>
+          <button class="btn-gold" id="workspaceBuyBtn" type="button" hidden>Buy Lifetime — $39</button>
+        </div>
+      </div>
+    </section>
+
     <section class="grid-3">
       <div class="card">
         <h3>Zero Server Upload</h3>
@@ -280,8 +327,9 @@
             <li>• Up to 3 devices with offline grace</li>
           </ul>
           <button class="btn-gold" type="button" onclick="document.getElementById('openBuyBtn').click()">
-            Checkout with Binance
+            Buy Lifetime — $39
           </button>
+          <small class="checkout-note">Pay 39 USDT via Binance Pay (0 fee) → Send Order ID to @CatalogDB_Support → Instant key delivery.</small>
         </div>
       </div>
     </section>
@@ -364,6 +412,10 @@
     const licenseForm = document.getElementById("licenseForm");
     const licenseSuccess = document.getElementById("licenseSuccess");
     const licenseMsg = document.getElementById("licenseMsg");
+    const catalogRows = document.getElementById("catalogRows");
+    const workspaceStatus = document.getElementById("workspaceStatus");
+    let extractedRows = [];
+    const trialRowLimit = 25;
     const VALID_KEY_HASHES = [
       "93160820b0b115efde13d8cd3ca8bbe53503085a1b35485c981e3bab1205e166",
       "589ec7d49f628b68498c4502967ead672e4ccaef041f33d46992b14361a3370f",
@@ -385,8 +437,310 @@
       licenseBanner.hidden = !active;
       document.getElementById("openBuyBtn").hidden = active;
       document.getElementById("openLicenseBtn").textContent = active ? "Manage License" : "Activate Key";
+      updateWorkspace();
     }
     syncPlanBadge();
+
+    const sampleCatalog = [
+      ["ACM-1001", "Acrylic Desk Organizer", 18.95],
+      ["ACM-1002", "Aluminum Laptop Stand", 42.50],
+      ["ACM-1003", "Bamboo Cable Tray", 24.00],
+      ["ACM-1004", "Brass Task Lamp", 89.99],
+      ["ACM-1005", "Canvas Storage Bin", 16.75],
+      ["ACM-1006", "Ceramic Pen Cup", 12.00],
+      ["ACM-1007", "Compact Monitor Riser", 36.40],
+      ["ACM-1008", "Cork Desk Mat", 29.95],
+      ["ACM-1009", "Cotton Notebook Set", 14.50],
+      ["ACM-1010", "Ergonomic Footrest", 54.00],
+      ["ACM-1011", "Felt Drawer Organizer", 21.25],
+      ["ACM-1012", "Glass Water Bottle", 19.80],
+      ["ACM-1013", "Hardcover Project Journal", 11.99],
+      ["ACM-1014", "LED Monitor Light Bar", 63.00],
+      ["ACM-1015", "Maple Keyboard Wrist Rest", 27.50],
+      ["ACM-1016", "Mesh Document Holder", 17.25],
+      ["ACM-1017", "Minimalist Wall Clock", 48.00],
+      ["ACM-1018", "Oak Headphone Stand", 32.95],
+      ["ACM-1019", "Recycled Paper Notebook", 8.50],
+      ["ACM-1020", "Slim USB-C Hub", 39.99],
+      ["ACM-1021", "Stainless Steel Ruler", 9.75],
+      ["ACM-1022", "Travel Cable Pouch", 22.00],
+      ["ACM-1023", "Walnut Business Card Case", 34.50],
+      ["ACM-1024", "Weighted Desk Pen", 15.95],
+      ["ACM-1025", "Wireless Charging Pad", 31.20],
+      ["ACM-1026", "Adjustable Book Stand", 26.00],
+      ["ACM-1027", "Desk Plant Pot Set", 20.00],
+      ["ACM-1028", "Foldable Tablet Holder", 23.50],
+      ["ACM-1029", "Leatherette Mouse Pad", 13.25],
+      ["ACM-1030", "Portable Document Scanner", 129.00]
+    ].map(([sku, name, price], index) => ({
+      sku, name, price, page: Math.floor(index / 5) + 1,
+      confidence: Number((0.96 - (index % 5) * 0.035).toFixed(2))
+    }));
+
+    function isLifetimeActive() {
+      return Boolean(localStorage.getItem("catalog_to_db_license_v1"));
+    }
+
+    function updateWorkspace() {
+      const active = isLifetimeActive();
+      const visibleRows = active ? extractedRows : extractedRows.slice(0, trialRowLimit);
+      catalogRows.replaceChildren();
+      if (!extractedRows.length) {
+        const empty = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = "Your extracted rows will appear here.";
+        cell.style.cssText = "color:var(--muted);text-align:center;";
+        empty.append(cell);
+        catalogRows.append(empty);
+      } else {
+        for (const row of visibleRows) {
+          const tr = document.createElement("tr");
+          for (const value of [row.sku, row.name, formatPrice(row.price), row.page, Number(row.confidence).toFixed(2)]) {
+            const td = document.createElement("td");
+            td.textContent = String(value);
+            tr.append(td);
+          }
+          catalogRows.append(tr);
+        }
+      }
+      document.getElementById("rowCount").textContent = extractedRows.length
+        ? `Showing ${visibleRows.length} of ${extractedRows.length} rows`
+        : "No catalog loaded";
+      document.getElementById("rowLimit").textContent = active
+        ? "Lifetime: all rows and exports unlocked"
+        : `Trial preview and JSON export: up to ${trialRowLimit} rows`;
+      document.getElementById("exportJsonBtn").disabled = extractedRows.length === 0;
+      document.getElementById("exportSqlBtn").hidden = !active;
+      document.getElementById("exportSqlBtn").disabled = extractedRows.length === 0;
+      document.getElementById("lockedExport").hidden = active || extractedRows.length <= trialRowLimit;
+      document.getElementById("lockedExport").textContent = `Full export (${extractedRows.length - trialRowLimit} more rows) requires Lifetime.`;
+      document.getElementById("workspaceBuyBtn").hidden = active || extractedRows.length <= trialRowLimit;
+    }
+
+    function formatPrice(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number.toFixed(2) : String(value ?? "");
+    }
+
+    function showWorkspaceStatus(message, isError = false) {
+      workspaceStatus.textContent = message;
+      workspaceStatus.classList.toggle("error", isError);
+    }
+
+    function normalizeHeader(header) {
+      return String(header).toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function parseDelimited(text, delimiter) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"' && quoted && text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === delimiter && !quoted) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && text[i + 1] === "\n") i++;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      return rows;
+    }
+
+    function rowsFromTable(tableRows) {
+      if (tableRows.length < 2) throw new Error("No catalog rows found. Include a header row and at least one product.");
+      const headers = tableRows[0].map(normalizeHeader);
+      const findColumn = names => headers.findIndex(header => names.includes(header));
+      const skuColumn = findColumn(["sku", "item", "itemcode", "productcode", "productid", "code"]);
+      const nameColumn = findColumn(["product", "productname", "name", "description", "itemname"]);
+      const priceColumn = findColumn(["price", "unitprice", "cost", "retailprice"]);
+      const hasHeaders = skuColumn >= 0 && nameColumn >= 0 && priceColumn >= 0;
+      const columns = hasHeaders ? [skuColumn, nameColumn, priceColumn] : [0, 1, 2];
+      const pageColumn = findColumn(["page", "pagenumber"]);
+      const confidenceColumn = findColumn(["confidence", "score"]);
+      const dataRows = hasHeaders ? tableRows.slice(1) : tableRows;
+      const result = dataRows.map((row, index) => ({
+        sku: row[columns[0]] || "",
+        name: row[columns[1]] || "",
+        price: parsePrice(row[columns[2]]),
+        page: pageColumn >= 0 ? (row[pageColumn] || 1) : index + 1,
+        confidence: confidenceColumn >= 0 ? parseConfidence(row[confidenceColumn]) : 0.9
+      })).filter(row => row.sku && row.name && Number.isFinite(row.price));
+      if (!result.length) throw new Error("No product rows found. Expected SKU, product name, and price columns.");
+      return result;
+    }
+
+    function parsePrice(value) {
+      const cleaned = String(value ?? "").replace(/[$€£,\s]/g, "");
+      const match = cleaned.match(/-?\d+(?:\.\d{1,2})?/);
+      return match ? Number(match[0]) : NaN;
+    }
+
+    function parseConfidence(value) {
+      const number = Number(String(value).replace("%", ""));
+      return Number.isFinite(number) ? (number > 1 ? number / 100 : number) : 0.9;
+    }
+
+    function parseTextRows(text) {
+      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const delimited = lines.filter(line => /[,;\t]/.test(line));
+      if (delimited.length >= 2) {
+        const delimiter = [",", ";", "\t"].sort((a, b) =>
+          delimited[0].split(b).length - delimited[0].split(a).length
+        )[0];
+        const table = parseDelimited(text, delimiter);
+        const headerCells = table[0]?.map(normalizeHeader) || [];
+        const hasCatalogHeaders = ["sku", "item", "itemcode", "productcode", "productid", "code"].some(value => headerCells.includes(value)) &&
+          ["product", "productname", "name", "description", "itemname"].some(value => headerCells.includes(value)) &&
+          ["price", "unitprice", "cost", "retailprice"].some(value => headerCells.includes(value));
+        const hasCatalogValues = table.length >= 2 && table.slice(1).some(row => row.length >= 3 && Number.isFinite(parsePrice(row[2])));
+        if (hasCatalogHeaders || hasCatalogValues) return rowsFromTable(table);
+      }
+      const result = [];
+      for (const line of lines) {
+        const match = line.match(/\b([A-Z0-9][A-Z0-9._/-]{2,})\b\s+(.+?)\s+(?:[$€£]\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s|$)/i);
+        if (match && !/^(sku|product|item)\b/i.test(match[1])) {
+          result.push({ sku: match[1], name: match[2].trim(), price: parsePrice(match[3]), page: result.length + 1, confidence: 0.82 });
+        }
+      }
+      const flattenedRows = [];
+      const rowPattern = /\b([A-Z0-9][A-Z0-9._/-]{2,})\b\s+(.+?)\s+(?:[$€£]\s*)?(\d+(?:[.,]\d{1,2})?)(?=\s+[A-Z0-9][A-Z0-9._/-]{2,}\b|\s*$)/gi;
+      for (const match of text.replace(/\s+/g, " ").matchAll(rowPattern)) {
+        if (!/^(sku|product|item)$/i.test(match[1])) {
+          flattenedRows.push({ sku: match[1], name: match[2].trim(), price: parsePrice(match[3]), page: flattenedRows.length + 1, confidence: 0.82 });
+        }
+      }
+      if (flattenedRows.length > result.length) return flattenedRows;
+      if (!result.length) throw new Error("No products found. Use rows with SKU, product name, and price.");
+      return result;
+    }
+
+    function decodePdfLiteral(value) {
+      return value.replace(/\\([nrtbf()\\])|\\([0-7]{1,3})|\\\r?\n/g, (escape, character, octal) => {
+        if (octal) return String.fromCharCode(parseInt(octal, 8));
+        return ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" })[character] || character || "";
+      });
+    }
+
+    async function extractPdfText(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const raw = Array.from(bytes, byte => String.fromCharCode(byte)).join("");
+      const chunks = [];
+      const streamPattern = /stream\r?\n/g;
+      let streamMatch;
+      while ((streamMatch = streamPattern.exec(raw))) {
+        const dictionaryStart = raw.lastIndexOf("<<", streamMatch.index);
+        const dictionary = dictionaryStart >= 0 ? raw.slice(dictionaryStart, streamMatch.index) : "";
+        const end = raw.indexOf("endstream", streamPattern.lastIndex);
+        if (end < 0) break;
+        let content = bytes.slice(streamPattern.lastIndex, end);
+        if (dictionary.includes("/FlateDecode")) {
+          if (typeof DecompressionStream === "undefined") {
+            throw new Error("This browser cannot decompress this PDF locally. Try exporting it as CSV or TXT.");
+          }
+          try {
+            const decompressed = new Response(new Blob([content]).stream().pipeThrough(new DecompressionStream("deflate")));
+            content = new Uint8Array(await (await decompressed.blob()).arrayBuffer());
+          } catch {
+            streamPattern.lastIndex = end + 9;
+            continue;
+          }
+        }
+        chunks.push(Array.from(content, byte => String.fromCharCode(byte)).join(""));
+        streamPattern.lastIndex = end + 9;
+      }
+      const pdfSource = `${raw}\n${chunks.join("\n")}`;
+      const tokens = [];
+      const textPattern = /\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:.|\n)*?)\]\s*TJ/g;
+      let match;
+      while ((match = textPattern.exec(pdfSource))) {
+        if (match[1] !== undefined) tokens.push(decodePdfLiteral(match[1]));
+        else {
+          const parts = match[2].match(/\(((?:\\.|[^\\)])*)\)/g) || [];
+          tokens.push(parts.map(part => decodePdfLiteral(part.slice(1, -1))).join(""));
+        }
+      }
+      if (!tokens.length) throw new Error("No selectable PDF text found. Scanned PDFs need OCR; choose a searchable PDF or CSV/TXT file.");
+      return tokens.join(" ").replace(/\s+/g, " ");
+    }
+
+    function downloadFile(filename, content, type) {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById("loadSampleBtn").onclick = () => {
+      extractedRows = sampleCatalog;
+      showWorkspaceStatus("Loaded 30 sample products. All processing and exports stay on this device.");
+      updateWorkspace();
+    };
+
+    document.getElementById("catalogFile").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const extension = file.name.split(".").pop().toLowerCase();
+        if (!["pdf", "csv", "txt"].includes(extension)) throw new Error("Choose a PDF, CSV, or TXT file.");
+        const rows = extension === "pdf"
+          ? parseTextRows(await extractPdfText(await file.arrayBuffer()))
+          : parseTextRows(await file.text());
+        extractedRows = rows.map((row, index) => ({
+          ...row,
+          page: row.page || index + 1,
+          confidence: Number.isFinite(Number(row.confidence)) ? Number(row.confidence) : 0.9
+        }));
+        showWorkspaceStatus(`Processed ${file.name} locally. No file data was uploaded.`);
+        updateWorkspace();
+      } catch (error) {
+        showWorkspaceStatus(error instanceof Error ? error.message : "Could not read this file.", true);
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+      if (!extractedRows.length) return;
+      const rows = isLifetimeActive() ? extractedRows : extractedRows.slice(0, trialRowLimit);
+      downloadFile("catalogdb-export.json", JSON.stringify(rows, null, 2), "application/json");
+      if (!isLifetimeActive() && extractedRows.length > trialRowLimit) {
+        showWorkspaceStatus(`Downloaded ${rows.length} trial rows. Buy Lifetime — $39 to unlock the remaining ${extractedRows.length - rows.length} rows.`);
+      }
+    };
+
+    document.getElementById("exportSqlBtn").onclick = () => {
+      if (!isLifetimeActive() || !extractedRows.length) return;
+      const quote = value => `'${String(value).replace(/'/g, "''")}'`;
+      const statements = [
+        "BEGIN TRANSACTION;",
+        "CREATE TABLE IF NOT EXISTS catalog_items (sku TEXT NOT NULL, product_name TEXT NOT NULL, price REAL NOT NULL, page INTEGER NOT NULL, confidence REAL NOT NULL);",
+        ...extractedRows.map(row =>
+          `INSERT INTO catalog_items (sku, product_name, price, page, confidence) VALUES (${quote(row.sku)}, ${quote(row.name)}, ${Number(row.price)}, ${Number.parseInt(row.page, 10) || 1}, ${Number(row.confidence) || 0});`
+        ),
+        "COMMIT;"
+      ];
+      downloadFile("catalogdb-export.sql", `${statements.join("\n")}\n`, "application/sql");
+    };
+
+    document.getElementById("workspaceBuyBtn").onclick = () => checkoutModal.showModal();
 
     document.getElementById("openBuyBtn").onclick = () => checkoutModal.showModal();
     document.getElementById("closeCheckoutBtn").onclick = () => checkoutModal.close();
