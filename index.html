@@ -259,7 +259,7 @@
   <footer>
     <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
       <span>CatalogDB — Digital software license. No financial or investment advice.</span>
-      <span>Support: support@example.com</span>
+      <span>Support: support@catalogdb.app</span>
     </div>
   </footer>
 
@@ -281,12 +281,12 @@
     </div>
 
     <div id="panelBinancePay" class="pay-box">
-      <div>Order expires in: <span class="timer" id="countdown">14:59</span></div>
+      <div>Request link expires in approximately 30 days.</div>
       <p style="margin:8px 0 10px;color:var(--muted);">
-        Click below to create a Binance Pay order (<code>/api/checkout</code>) or scan your merchant QR.
+        Click below to open the Binance Pay request for 39 USDT.
       </p>
       <button class="btn-gold" id="createOrderBtn" type="button" style="width:100%;">
-        Generate Binance Pay Order
+        Open Binance Pay Request
       </button>
     </div>
 
@@ -298,7 +298,7 @@
           <option value="TRC20">TRON (TRC20)</option>
         </select>
       </div>
-      <div>Send exact <strong>39.00 USDT</strong> to: <code>0xYOUR_WALLET_OR_PAY_ID</code></div>
+      <div>Send exact <strong>39 USDT</strong> via Binance Pay to: <strong>Binhussein</strong></div>
       <div class="field" style="margin:10px 0 0;">
         <label for="txIdInput">Transaction Hash / Binance Order ID</label>
         <input id="txIdInput" type="text" placeholder="e.g. 0x9a4f... or Order ID" />
@@ -360,37 +360,13 @@
       panelTx.style.display = "block"; panelPay.style.display = "none";
     };
 
-    // مؤقت فاتورة تجريبي
-    let secondsLeft = 15 * 60;
-    const countdownEl = document.getElementById("countdown");
-    setInterval(() => {
-      secondsLeft = secondsLeft > 0 ? secondsLeft - 1 : 15 * 60;
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
-      countdownEl.textContent = `${m}:${s}`;
-    }, 1000);
-
     const checkoutMsg = document.getElementById("checkoutMsg");
-    document.getElementById("createOrderBtn").onclick = async () => {
+    document.getElementById("createOrderBtn").onclick = () => {
       const email = document.getElementById("buyerEmail").value.trim();
       if (!email) return (checkoutMsg.textContent = "Please enter your delivery email first.");
-      checkoutMsg.textContent = "Requesting Binance Pay checkout URL...";
-      try {
-        const res = await fetch("/api/checkout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ buyerEmail: email, productId: "catalogdb-lifetime", amountUsd: "39.00" }),
-        });
-        if (!res.ok) throw new Error("Backend not connected yet.");
-        const data = await res.json();
-        if (data.checkout?.checkoutUrl) {
-          window.location.href = data.checkout.checkoutUrl;
-        } else {
-          checkoutMsg.textContent = `Order created: ${data.merchantTradeNo}`;
-        }
-      } catch (e) {
-        checkoutMsg.textContent = `UI ready (${e.message}) — connect POST /api/checkout from your Node server.`;
-      }
+      const binancePayUrl = "https://pay.binance.com/en/pay?recipient=Binhussein&amount=39&currency=USDT";
+      window.open(binancePayUrl, "_blank", "noopener,noreferrer");
+      checkoutMsg.textContent = "Binance Pay request opened in a new tab.";
     };
 
     document.getElementById("submitTxBtn").onclick = () => {
